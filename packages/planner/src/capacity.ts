@@ -1,5 +1,5 @@
 import { addDays, alignWindow, compareDates, subtractWindows, windowLength } from './time';
-import type { DateStr, Minutes, PlanInput, TimeWindow } from './types';
+import type { DateStr, Minutes, PlanInput, PlanTask, TimeWindow } from './types';
 
 export interface DayCapacity {
   date: DateStr;
@@ -33,4 +33,31 @@ export function buildCapacity(input: PlanInput, horizonDays = 14): DayCapacity[]
       );
       return { date: d.date, free, netMinutes, rawMinutes };
     });
+}
+
+export interface PlanContext {
+  today: DateStr;
+  granularity: Minutes;
+}
+
+/**
+ * Capacidade líquida disponível para a tarefa, de hoje (ou `notBefore`) até o prazo.
+ * Tarefa vencida usa só hoje. No dia do prazo só conta o que vem antes de `dueMinute`.
+ */
+export function capacityUntil(capacity: DayCapacity[], task: PlanTask, ctx: PlanContext): Minutes {
+  const overdue = compareDates(task.dueDate, ctx.today) < 0;
+  const due = overdue ? ctx.today : task.dueDate;
+  const dueMinute = overdue ? 1440 : task.dueMinute;
+  let total = 0;
+  for (const d of capacity) {
+    if (compareDates(d.date, due) > 0) continue;
+    if (task.notBefore !== undefined && compareDates(d.date, task.notBefore) < 0) continue;
+    if (d.date === due && dueMinute < 1440) {
+      const before = d.free.reduce((s, w) => s + Math.max(0, Math.min(w.end, dueMinute) - w.start), 0);
+      total += Math.min(d.netMinutes, floorToGrid(before, ctx.granularity));
+    } else {
+      total += d.netMinutes;
+    }
+  }
+  return total;
 }
