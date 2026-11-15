@@ -31,3 +31,9 @@ export function alignWindow(w: TimeWindow, granularity: Minutes): TimeWindow | n
   const end = Math.floor(w.end / granularity) * granularity;
   return end > start ? { start, end } : null;
 }
+
+/** Soma `n` dias a uma data ISO, em aritmética UTC pura (sem fuso nem horário de verão). */
+export function addDays(date: DateStr, n: number): DateStr {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
+}

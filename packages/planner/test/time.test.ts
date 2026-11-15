@@ -45,3 +45,12 @@ describe('compareDates e windowLength', () => {
     expect(windowLength({ start: 480, end: 600 })).toBe(120);
   });
 });
+
+import { addDays } from '../src/time';
+describe('addDays', () => {
+  it('soma dias atravessando mês e ano', () => {
+    expect(addDays('2026-11-30', 1)).toBe('2026-12-01');
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01');
+    expect(addDays('2026-11-16', 14)).toBe('2026-11-30');
+  });
+});
