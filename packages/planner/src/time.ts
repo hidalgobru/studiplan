@@ -37,3 +37,15 @@ export function addDays(date: DateStr, n: number): DateStr {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 }
+
+const WEEKDAYS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
+
+export function weekdayName(date: DateStr): string {
+  const [y, m, d] = date.split('-').map(Number) as [number, number, number];
+  return WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]!;
+}
+
+/** "2026-11-05" → "05/11" */
+export function formatDayMonth(date: DateStr): string {
+  return `${date.slice(8, 10)}/${date.slice(5, 7)}`;
+}

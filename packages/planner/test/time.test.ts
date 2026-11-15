@@ -54,3 +54,14 @@ describe('addDays', () => {
     expect(addDays('2026-11-16', 14)).toBe('2026-11-30');
   });
 });
+
+import { formatDayMonth, weekdayName } from '../src/time';
+describe('weekdayName e formatDayMonth', () => {
+  it('nomeia o dia da semana em pt-BR', () => {
+    expect(weekdayName('2026-11-16')).toBe('segunda-feira');
+    expect(weekdayName('2026-11-22')).toBe('domingo');
+  });
+  it('formata dia/mês', () => {
+    expect(formatDayMonth('2026-11-05')).toBe('05/11');
+  });
+});
