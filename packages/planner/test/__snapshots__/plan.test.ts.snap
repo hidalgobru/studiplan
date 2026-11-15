@@ -1,0 +1,80 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`plan — cenário dourado 11 h para 8 h > saída completa versionada (snapshot): qualquer mudança de comportamento aparece no diff 1`] = `
+{
+  "alternatives": [
+    {
+      "description": "Liberar mais 3 h na sua agenda até sexta-feira (20/11) para cumprir todos os prazos.",
+      "kind": "free-time",
+      "minutes": 180,
+    },
+    {
+      "description": "Reduzir a estimativa de "Lista" para 1 h (hoje faltam 3 h).",
+      "kind": "reduce-scope",
+      "minutes": 60,
+      "taskId": "Lista",
+    },
+    {
+      "description": "Entregar só parte de "Lista" (1 h de 4 h) e combinar o restante depois.",
+      "kind": "partial-delivery",
+      "minutes": 60,
+      "taskId": "Lista",
+    },
+  ],
+  "blocks": [
+    {
+      "date": "2026-11-16",
+      "end": 570,
+      "explanation": "Agendado em segunda-feira (16/11) porque "Seminário" vence em quarta-feira (18/11) e esse dia estava com 0% de ocupação.",
+      "start": 480,
+      "taskId": "Seminário",
+    },
+    {
+      "date": "2026-11-16",
+      "end": 600,
+      "explanation": "Agendado em segunda-feira (16/11) porque "Lista" vence em sexta-feira (20/11) e esse dia estava com 75% de ocupação.",
+      "start": 570,
+      "taskId": "Lista",
+    },
+    {
+      "date": "2026-11-17",
+      "end": 570,
+      "explanation": "Agendado em terça-feira (17/11) porque "Seminário" vence em quarta-feira (18/11) e esse dia estava com 0% de ocupação.",
+      "start": 480,
+      "taskId": "Seminário",
+    },
+    {
+      "date": "2026-11-17",
+      "end": 600,
+      "explanation": "Agendado em terça-feira (17/11) porque "Lista" vence em sexta-feira (20/11) e esse dia estava com 75% de ocupação.",
+      "start": 570,
+      "taskId": "Lista",
+    },
+    {
+      "date": "2026-11-18",
+      "end": 600,
+      "explanation": "Agendado em quarta-feira (18/11) porque "Trabalho" vence em quinta-feira (19/11) e esse dia estava com 0% de ocupação.",
+      "start": 480,
+      "taskId": "Trabalho",
+    },
+    {
+      "date": "2026-11-19",
+      "end": 600,
+      "explanation": "Agendado em quinta-feira (19/11) porque "Trabalho" vence em quinta-feira (19/11) e esse dia estava com 0% de ocupação.",
+      "start": 480,
+      "taskId": "Trabalho",
+    },
+  ],
+  "deferred": [],
+  "deficits": [
+    {
+      "dueDate": "2026-11-20",
+      "missingMinutes": 180,
+      "reason": "Faltam 3 h para "Lista": não há horas livres suficientes até o prazo ("Lista" (sexta-feira, 20/11)).",
+      "taskId": "Lista",
+    },
+  ],
+  "issues": [],
+  "summary": "Faltam 3 h para cumprir os prazos. A atividade "Lista" (sexta-feira, 20/11) é a afetada.",
+}
+`;
