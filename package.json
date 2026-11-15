@@ -1,0 +1,6 @@
+{
+  "name": "studiplan",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*"]
+}
