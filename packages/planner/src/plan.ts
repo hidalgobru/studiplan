@@ -3,8 +3,9 @@ import { buildCapacity } from './capacity';
 import { placeBlocks } from './distribute';
 import { allocateByDeadline } from './feasibility';
 import { orderTasks } from './order';
-import { formatDayMonth, formatMinutes, weekdayName } from './time';
-import type { Deficit, Issue, PlanInput, PlanResult, PlanTask } from './types';
+import type { Deficit, Issue, PlanDiff, PlanInput, PlanResult, PlanTask, PlannedBlock } from './types';
+import { keepValidBlocks } from './replan';
+import { compareDates, formatDayMonth, formatMinutes, weekdayName } from './time';
 import { validateInput } from './validate';
 
 const when = (t: PlanTask): string => `"${t.title}" (${weekdayName(t.dueDate)}, ${formatDayMonth(t.dueDate)})`;
@@ -39,9 +40,19 @@ export function plan(input: PlanInput): PlanResult {
     issues.push({ code: 'no-availability', message: 'Não há nenhum horário disponível no período planejado.' });
   }
 
-  const ordered = orderTasks(tasks, capacity, ctx);
-  const allocations = allocateByDeadline(ordered, capacity, ctx);
-  const { blocks, unplaced } = placeBlocks(allocations, capacity, input.settings, ctx);
+  // Replanejamento: reaproveita blocos anteriores ainda válidos; só o restante é redistribuído.
+  const reuse = input.previous ? keepValidBlocks(input.previous, input, tasks, capacity, ctx) : null;
+  const workTasks = reuse ? reuse.tasks : tasks;
+  const workCapacity = reuse ? reuse.capacity : capacity;
+
+  const ordered = orderTasks(workTasks, workCapacity, ctx);
+  const allocations = allocateByDeadline(ordered, workCapacity, ctx);
+  const placed = placeBlocks(allocations, workCapacity, input.settings, ctx);
+  const unplaced = placed.unplaced;
+  const kept = reuse ? reuse.kept : [];
+  const blocks: PlannedBlock[] = [...kept, ...placed.blocks].sort(
+    (a, b) => compareDates(a.date, b.date) || a.start - b.start || (a.taskId < b.taskId ? -1 : a.taskId > b.taskId ? 1 : 0),
+  );
 
   const deficits: Deficit[] = [];
   for (const a of allocations) {
@@ -58,11 +69,22 @@ export function plan(input: PlanInput): PlanResult {
   }
 
   const tasksById = new Map(tasks.map((t) => [t.id, t]));
+  let diff: PlanDiff | undefined;
+  if (input.previous) {
+    const keptKeys = new Set(kept.map((b) => b.taskId + '|' + b.date + '|' + b.start + '|' + b.end));
+    diff = {
+      kept,
+      added: placed.blocks,
+      removed: input.previous.filter((b) => !keptKeys.has(b.taskId + '|' + b.date + '|' + b.start + '|' + b.end)),
+    };
+  }
+
   return {
     blocks,
     deficits,
-    alternatives: buildAlternatives(deficits, allocations, capacity, ctx),
+    alternatives: buildAlternatives(deficits, allocations, workCapacity, ctx),
     issues,
+    ...(diff ? { diff } : {}),
     summary: summarize(tasks.length, deficits, tasksById),
   };
 }
