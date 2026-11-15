@@ -66,4 +66,11 @@ describe('placeBlocks', () => {
     expect(r.blocks.every((b) => b.date === '2026-11-16')).toBe(true);
     expect(sum(r.blocks)).toBe(60);
   });
+  it('quando o bloco não cabe, ocupa o maior espaço disponível e registra só a sobra', () => {
+    // 40 min com maxBlock 40 e só 30 min livres: coloca 30 e deixa 10 (menor que o bloco mínimo) como unplaced
+    const t = task({ remainingMinutes: 40, minBlock: 15, maxBlock: 40, dueDate: '2026-11-16' });
+    const r = placeBlocks([alloc(t)], [cap('2026-11-16', [480, 510])], settings, ctx);
+    expect(sum(r.blocks)).toBe(30);
+    expect(r.unplaced.get('a')).toBe(10);
+  });
 });

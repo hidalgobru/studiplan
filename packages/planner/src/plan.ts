@@ -40,22 +40,27 @@ export function plan(input: PlanInput): PlanResult {
     issues.push({ code: 'no-availability', message: 'Não há nenhum horário disponível no período planejado.' });
   }
 
-  // Replanejamento: reaproveita blocos anteriores ainda válidos; só o restante é redistribuído.
-  const reuse = input.previous ? keepValidBlocks(input.previous, input, tasks, capacity, ctx) : null;
-  const workTasks = reuse ? reuse.tasks : tasks;
-  const workCapacity = reuse ? reuse.capacity : capacity;
+  // A alocação por prazo é calculada sobre o problema COMPLETO, igual no plano e no replanejamento.
+  // A ordem também vem das atividades completas, para não mudar entre um passe e outro.
+  const ordered = orderTasks(tasks, capacity, ctx);
+  const allocations = allocateByDeadline(ordered, capacity, ctx);
 
-  const ordered = orderTasks(workTasks, workCapacity, ctx);
-  const allocations = allocateByDeadline(ordered, workCapacity, ctx);
-  const placed = placeBlocks(allocations, workCapacity, input.settings, ctx);
-  const unplaced = placed.unplaced;
+  // Replanejamento: reaproveita blocos anteriores ainda válidos; só o que falta é distribuído.
+  const reuse = input.previous ? keepValidBlocks(input.previous, input, tasks, capacity, ctx) : null;
   const kept = reuse ? reuse.kept : [];
+  const toPlace = allocations.map((a) => {
+    const keptMin = reuse?.keptMinutes.get(a.task.id) ?? 0;
+    const schedulable = Math.max(0, a.schedulable - keptMin);
+    return { task: a.task, schedulable, missing: a.task.remainingMinutes - keptMin - schedulable };
+  });
+  const placed = placeBlocks(toPlace, reuse ? reuse.capacity : capacity, input.settings, ctx, kept);
+  const unplaced = placed.unplaced;
   const blocks: PlannedBlock[] = [...kept, ...placed.blocks].sort(
     (a, b) => compareDates(a.date, b.date) || a.start - b.start || (a.taskId < b.taskId ? -1 : a.taskId > b.taskId ? 1 : 0),
   );
 
   const deficits: Deficit[] = [];
-  for (const a of allocations) {
+  for (const a of toPlace) {
     const fragmented = unplaced.get(a.task.id) ?? 0;
     const missingMinutes = a.missing + fragmented;
     if (missingMinutes <= 0) continue;
@@ -82,7 +87,7 @@ export function plan(input: PlanInput): PlanResult {
   return {
     blocks,
     deficits,
-    alternatives: buildAlternatives(deficits, allocations, workCapacity, ctx),
+    alternatives: buildAlternatives(deficits, allocations, capacity, ctx),
     issues,
     ...(diff ? { diff } : {}),
     summary: summarize(tasks.length, deficits, tasksById),

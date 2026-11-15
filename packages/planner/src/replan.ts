@@ -4,13 +4,15 @@ import type { Block, Minutes, PlanInput, PlanTask, PlannedBlock } from './types'
 
 export interface KeptResult {
   kept: PlannedBlock[];
+  /** Capacidade que sobra depois de descontar os blocos mantidos. */
   capacity: DayCapacity[];
-  tasks: PlanTask[];
+  /** Minutos mantidos por atividade. */
+  keptMinutes: Map<string, Minutes>;
 }
 
 /**
- * Mantém os blocos do plano anterior que continuam válidos e devolve a capacidade e o esforço
- * que sobram para distribuir. Um bloco é mantido se: não está no passado (nem antes de "agora"),
+ * Mantém os blocos do plano anterior que continuam válidos e devolve a capacidade que sobra e os
+ * minutos mantidos por atividade. Um bloco é mantido se: não está no passado (nem antes de "agora"),
  * a atividade segue pendente, cabe numa janela livre atual dentro da capacidade do dia, termina
  * antes do prazo (e respeita notBefore), não sobrepõe outro bloco mantido e não excede o esforço.
  */
@@ -62,8 +64,6 @@ export function keepValidBlocks(
       const s = days.get(d.date)!;
       return { date: d.date, free: s.free, netMinutes: s.room, rawMinutes: d.rawMinutes - s.kept };
     }),
-    tasks: tasks
-      .map((t) => ({ ...t, remainingMinutes: t.remainingMinutes - (keptByTask.get(t.id) ?? 0) }))
-      .filter((t) => t.remainingMinutes > 0),
+    keptMinutes: keptByTask,
   };
 }

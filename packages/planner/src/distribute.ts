@@ -1,7 +1,7 @@
 import type { DayCapacity, PlanContext } from './capacity';
 import type { Allocation } from './feasibility';
 import { compareDates, formatDayMonth, subtractWindows, weekdayName } from './time';
-import type { DateStr, Minutes, PlanTask, PlannedBlock, PlannerSettings, TimeWindow } from './types';
+import type { Block, DateStr, Minutes, PlanTask, PlannedBlock, PlannerSettings, TimeWindow } from './types';
 
 interface DayState {
   date: DateStr;
@@ -36,16 +36,30 @@ function explain(task: PlanTask, date: DateStr, ratio: number, overdue: boolean)
   return `Agendado em ${when} porque "${task.title}" vence em ${due} e esse dia estava com ${Math.round(ratio * 100)}% de ocupação.`;
 }
 
+/** Maior bloco contíguo que cabe no dia para a atividade (0 se o limite de blocos por dia já foi atingido). */
+function roomFor(d: DayState, task: PlanTask, effDue: DateStr, clip: Minutes, settings: PlannerSettings): Minutes {
+  if ((d.counts.get(task.id) ?? 0) >= settings.maxBlocksPerTaskPerDay) return 0;
+  const limit = d.date === effDue ? clip : 1440;
+  const gap = d.free.reduce((m, w) => Math.max(m, Math.min(w.end, limit) - w.start), 0);
+  return Math.max(0, Math.min(d.net - d.used, gap));
+}
+
 export function placeBlocks(
   allocations: Allocation[],
   capacity: DayCapacity[],
   settings: PlannerSettings,
   ctx: PlanContext,
+  existing: Block[] = [],
 ): { blocks: PlannedBlock[]; unplaced: Map<string, Minutes> } {
   const g = settings.granularity;
   const days: DayState[] = capacity.map((d) => ({
     date: d.date, free: d.free.map((w) => ({ ...w })), net: d.netMinutes, used: 0, counts: new Map(),
   }));
+  // Blocos já mantidos (replanejamento) contam para o limite de blocos por atividade por dia.
+  for (const b of existing) {
+    const day = days.find((x) => x.date === b.date);
+    if (day) day.counts.set(b.taskId, (day.counts.get(b.taskId) ?? 0) + 1);
+  }
   const blocks: PlannedBlock[] = [];
   const unplaced = new Map<string, Minutes>();
 
@@ -86,8 +100,11 @@ export function placeBlocks(
         continue;
       }
 
-      const half = Math.floor(size / 2 / g) * g;
-      if (half >= lowerBound && size - half >= lowerBound) queue.unshift(half, size - half);
+      // Não coube inteiro: ocupa o maior espaço disponível (≥ bloco mínimo) e tenta o resto.
+      // Se nem isso cabe, a sobra fica como unplaced; um replanejamento da mesma entrada não a reencaixa.
+      const maxRoom = Math.max(0, ...candidates.map((d) => roomFor(d, task, effDue, clip, settings)));
+      const chunk = Math.floor(maxRoom / g) * g;
+      if (size >= lowerBound && chunk >= lowerBound) queue.unshift(chunk, size - chunk);
       else unplaced.set(task.id, (unplaced.get(task.id) ?? 0) + size);
     }
   }
