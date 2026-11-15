@@ -1,0 +1,33 @@
+import type { DateStr, Minutes, TimeWindow } from './types';
+
+export function compareDates(a: DateStr, b: DateStr): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+export function windowLength(w: TimeWindow): Minutes {
+  return w.end - w.start;
+}
+
+/** Subtrai `busy` de `base`. Saída ordenada, sem sobreposição e sem janelas vazias. */
+export function subtractWindows(base: TimeWindow[], busy: TimeWindow[]): TimeWindow[] {
+  const sortedBusy = [...busy].sort((a, b) => a.start - b.start || a.end - b.end);
+  const out: TimeWindow[] = [];
+  for (const w of [...base].sort((a, b) => a.start - b.start || a.end - b.end)) {
+    let cursor = w.start;
+    for (const b of sortedBusy) {
+      if (b.end <= cursor || b.start >= w.end) continue;
+      if (b.start > cursor) out.push({ start: cursor, end: b.start });
+      cursor = Math.max(cursor, b.end);
+      if (cursor >= w.end) break;
+    }
+    if (cursor < w.end) out.push({ start: cursor, end: w.end });
+  }
+  return out;
+}
+
+/** Início arredondado para cima e fim para baixo na grade; null se ficar vazia. */
+export function alignWindow(w: TimeWindow, granularity: Minutes): TimeWindow | null {
+  const start = Math.ceil(w.start / granularity) * granularity;
+  const end = Math.floor(w.end / granularity) * granularity;
+  return end > start ? { start, end } : null;
+}
