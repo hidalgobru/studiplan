@@ -57,3 +57,34 @@ export function formatMinutes(m: Minutes): string {
   if (h === 0) return `${r} min`;
   return r === 0 ? `${h} h` : `${h} h ${r} min`;
 }
+
+/** Data ISO `YYYY-MM-DD` existente no calendário. */
+export function isValidDate(s: unknown): s is DateStr {
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return false;
+  const [y, m, d] = s.split('-').map(Number) as [number, number, number];
+  const t = new Date(Date.UTC(y, m - 1, d));
+  return t.getUTCFullYear() === y && t.getUTCMonth() === m - 1 && t.getUTCDate() === d;
+}
+
+/** Quantidade de dias de `a` até `b` (b − a), em aritmética UTC. */
+export function daysBetween(a: DateStr, b: DateStr): number {
+  const [y1, m1, d1] = a.split('-').map(Number) as [number, number, number];
+  const [y2, m2, d2] = b.split('-').map(Number) as [number, number, number];
+  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86_400_000);
+}
+
+/** Une janelas sobrepostas ou encostadas; saída ordenada. Assume início < fim em cada janela. */
+export function unionWindows(ws: TimeWindow[]): TimeWindow[] {
+  const out: TimeWindow[] = [];
+  for (const w of [...ws].sort((a, b) => a.start - b.start || a.end - b.end)) {
+    const last = out.at(-1);
+    if (last && w.start <= last.end) last.end = Math.max(last.end, w.end);
+    else out.push({ start: w.start, end: w.end });
+  }
+  return out;
+}
+
+/** Ordenação canônica de blocos: data, início, atividade. */
+export function compareBlocks(a: { date: DateStr; start: Minutes; taskId: string }, b: { date: DateStr; start: Minutes; taskId: string }): number {
+  return compareDates(a.date, b.date) || a.start - b.start || (a.taskId < b.taskId ? -1 : a.taskId > b.taskId ? 1 : 0);
+}

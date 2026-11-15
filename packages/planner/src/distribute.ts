@@ -1,6 +1,6 @@
-import type { DayCapacity, PlanContext } from './capacity';
+import { windowDays, type DayCapacity, type PlanContext, isOverdue } from './capacity';
 import type { Allocation } from './feasibility';
-import { compareDates, formatDayMonth, subtractWindows, weekdayName } from './time';
+import { compareBlocks, compareDates, formatDayMonth, subtractWindows, weekdayName } from './time';
 import type { Block, DateStr, Minutes, PlanTask, PlannedBlock, PlannerSettings, TimeWindow } from './types';
 
 interface DayState {
@@ -37,51 +37,87 @@ function explain(task: PlanTask, date: DateStr, ratio: number, overdue: boolean)
 }
 
 /** Maior bloco contíguo que cabe no dia para a atividade (0 se o limite de blocos por dia já foi atingido). */
-function roomFor(d: DayState, task: PlanTask, effDue: DateStr, clip: Minutes, settings: PlannerSettings): Minutes {
-  if ((d.counts.get(task.id) ?? 0) >= settings.maxBlocksPerTaskPerDay) return 0;
-  const limit = d.date === effDue ? clip : 1440;
-  const gap = d.free.reduce((m, w) => Math.max(m, Math.min(w.end, limit) - w.start), 0);
+function roomFor(d: DayState, taskId: string, clip: Minutes, settings: PlannerSettings): Minutes {
+  if ((d.counts.get(taskId) ?? 0) >= settings.maxBlocksPerTaskPerDay) return 0;
+  const gap = d.free.reduce((m, w) => Math.max(m, Math.min(w.end, clip) - w.start), 0);
   return Math.max(0, Math.min(d.net - d.used, gap));
 }
 
+function occupy(day: DayState, taskId: string, start: Minutes, end: Minutes): void {
+  day.free = subtractWindows(day.free, [{ start, end }]);
+  day.used += end - start;
+  day.counts.set(taskId, (day.counts.get(taskId) ?? 0) + 1);
+}
+
+export interface Placement {
+  /** Todos os blocos do plano (mantidos + novos), ordenados. */
+  blocks: PlannedBlock[];
+  /** Blocos do plano anterior que continuam valendo. */
+  kept: PlannedBlock[];
+  added: PlannedBlock[];
+  /** Minutos prometidos pela alocação que não couberam (limite de blocos por dia, fragmentação). */
+  unplaced: Map<string, Minutes>;
+}
+
+/**
+ * Coloca os blocos, atividade por atividade, na ordem recebida (urgência). Para cada atividade,
+ * primeiro reivindica os blocos do plano anterior que ainda são válidos (replanejamento estável) e só
+ * então distribui o restante. Como as atividades mais urgentes são tratadas primeiro, um bloco antigo
+ * de quem vence depois nunca ocupa o lugar de quem vence antes.
+ */
 export function placeBlocks(
   allocations: Allocation[],
   capacity: DayCapacity[],
   settings: PlannerSettings,
   ctx: PlanContext,
-  existing: Block[] = [],
-): { blocks: PlannedBlock[]; unplaced: Map<string, Minutes> } {
+  previous: Block[] = [],
+): Placement {
   const g = settings.granularity;
-  const days: DayState[] = capacity.map((d) => ({
-    date: d.date, free: d.free.map((w) => ({ ...w })), net: d.netMinutes, used: 0, counts: new Map(),
-  }));
-  // Blocos já mantidos (replanejamento) contam para o limite de blocos por atividade por dia.
-  for (const b of existing) {
-    const day = days.find((x) => x.date === b.date);
-    if (day) day.counts.set(b.taskId, (day.counts.get(b.taskId) ?? 0) + 1);
-  }
-  const blocks: PlannedBlock[] = [];
+  const now = ctx.nowMinute ?? 0;
+  const days = new Map<string, DayState>(
+    capacity.map((d) => [d.date, { date: d.date, free: d.free.map((w) => ({ ...w })), net: d.netMinutes, used: 0, counts: new Map() }]),
+  );
+  const kept: PlannedBlock[] = [];
+  const added: PlannedBlock[] = [];
   const unplaced = new Map<string, Minutes>();
 
   for (const { task, schedulable } of allocations) {
     if (schedulable <= 0) continue;
-    const overdue = compareDates(task.dueDate, ctx.today) < 0;
-    const effDue = overdue ? ctx.today : task.dueDate;
-    const clip = overdue ? 1440 : task.dueMinute;
-    const candidates = days.filter(
-      (d) => compareDates(d.date, effDue) <= 0 && (task.notBefore === undefined || compareDates(d.date, task.notBefore) >= 0),
-    );
-    const lowerBound = Math.max(g, task.minBlock);
-    const queue = splitSizes(schedulable, task, g);
+    const overdue = isOverdue(task, ctx);
+    const window = windowDays(capacity, task, ctx);
+    const clipOf = new Map(window.map((w) => [w.day.date, w.clip]));
+    const candidates = window.map((w) => days.get(w.day.date)!);
 
+    // 1) reivindica blocos anteriores ainda válidos, sem passar do que a alocação permite
+    let claimed = 0;
+    for (const b of previous.filter((p) => p.taskId === task.id).sort(compareBlocks)) {
+      const day = days.get(b.date);
+      const clip = clipOf.get(b.date);
+      const size = b.end - b.start;
+      if (!day || clip === undefined) continue;
+      if (compareDates(b.date, ctx.today) < 0 || (b.date === ctx.today && b.start < now)) continue;
+      if (b.end > clip || claimed + size > schedulable || size > day.net - day.used) continue;
+      if ((day.counts.get(task.id) ?? 0) >= settings.maxBlocksPerTaskPerDay) continue;
+      if (!day.free.some((w) => w.start <= b.start && b.end <= w.end)) continue;
+      occupy(day, task.id, b.start, b.end);
+      claimed += size;
+      kept.push({
+        taskId: b.taskId, date: b.date, start: b.start, end: b.end,
+        explanation: (b as Partial<PlannedBlock>).explanation ?? `Mantido do plano anterior: "${task.title}".`,
+      });
+    }
+
+    // 2) distribui o restante
+    const lowerBound = Math.max(g, task.minBlock);
+    const queue = schedulable - claimed > 0 ? splitSizes(schedulable - claimed, task, g) : [];
     while (queue.length > 0) {
       const size = queue.shift()!;
       let best: { day: DayState; gap: TimeWindow; ratio: number } | null = null;
       for (const d of candidates) {
+        const clip = clipOf.get(d.date)!;
         if (d.net - d.used < size) continue;
         if ((d.counts.get(task.id) ?? 0) >= settings.maxBlocksPerTaskPerDay) continue;
-        const limit = d.date === effDue ? clip : 1440;
-        const gap = d.free.find((w) => Math.min(w.end, limit) - w.start >= size);
+        const gap = d.free.find((w) => Math.min(w.end, clip) - w.start >= size);
         if (!gap) continue;
         const ratio = d.net === 0 ? 1 : d.used / d.net;
         if (best === null || ratio < best.ratio - 1e-9) best = { day: d, gap, ratio };
@@ -89,26 +125,24 @@ export function placeBlocks(
 
       if (best) {
         const { day, gap, ratio } = best;
-        const block: PlannedBlock = {
+        added.push({
           taskId: task.id, date: day.date, start: gap.start, end: gap.start + size,
           explanation: explain(task, day.date, ratio, overdue),
-        };
-        blocks.push(block);
-        day.free = subtractWindows(day.free, [{ start: block.start, end: block.end }]);
-        day.used += size;
-        day.counts.set(task.id, (day.counts.get(task.id) ?? 0) + 1);
+        });
+        occupy(day, task.id, gap.start, gap.start + size);
         continue;
       }
 
       // Não coube inteiro: ocupa o maior espaço disponível (≥ bloco mínimo) e tenta o resto.
       // Se nem isso cabe, a sobra fica como unplaced; um replanejamento da mesma entrada não a reencaixa.
-      const maxRoom = Math.max(0, ...candidates.map((d) => roomFor(d, task, effDue, clip, settings)));
+      const maxRoom = Math.max(0, ...candidates.map((d) => roomFor(d, task.id, clipOf.get(d.date)!, settings)));
       const chunk = Math.floor(maxRoom / g) * g;
       if (size >= lowerBound && chunk >= lowerBound) queue.unshift(chunk, size - chunk);
       else unplaced.set(task.id, (unplaced.get(task.id) ?? 0) + size);
     }
   }
 
-  blocks.sort((a, b) => compareDates(a.date, b.date) || a.start - b.start || (a.taskId < b.taskId ? -1 : 1));
-  return { blocks, unplaced };
+  kept.sort(compareBlocks);
+  added.sort(compareBlocks);
+  return { blocks: [...kept, ...added].sort(compareBlocks), kept, added, unplaced };
 }

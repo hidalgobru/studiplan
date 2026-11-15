@@ -15,7 +15,7 @@ const task = (over: Partial<PlanTask> = {}): PlanTask => ({
   id: 'a', title: 'Seminário', dueDate: '2026-11-17', dueMinute: 1440, priority: 2,
   remainingMinutes: 180, minBlock: 30, maxBlock: 120, ...over,
 });
-const alloc = (t: PlanTask, schedulable = t.remainingMinutes): Allocation => ({ task: t, schedulable, missing: t.remainingMinutes - schedulable });
+const alloc = (t: PlanTask, schedulable = t.remainingMinutes): Allocation => ({ task: t, schedulable, missing: t.remainingMinutes - schedulable, deferred: 0 });
 const sum = (bs: Array<{ start: number; end: number }>) => bs.reduce((s, b) => s + b.end - b.start, 0);
 
 describe('placeBlocks', () => {
@@ -61,7 +61,7 @@ describe('placeBlocks', () => {
     expect(r.blocks).toHaveLength(1);
     expect(r.unplaced.get('a')).toBe(90);
   });
-  it('tarefa vencida é planejada só no dia de hoje', () => {
+  it('tarefa vencida é planejada o quanto antes, a partir de hoje', () => {
     const r = placeBlocks([alloc(task({ dueDate: '2026-11-10', remainingMinutes: 60 }))], [cap('2026-11-16', [480, 600]), cap('2026-11-17', [480, 600])], settings, ctx);
     expect(r.blocks.every((b) => b.date === '2026-11-16')).toBe(true);
     expect(sum(r.blocks)).toBe(60);

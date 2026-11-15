@@ -15,9 +15,9 @@ const A = task('A', '2026-11-18', 180);
 const B = task('B', '2026-11-19', 240);
 const C = task('C', '2026-11-20', 240, 'Lista');
 const allocations: Allocation[] = [
-  { task: A, schedulable: 180, missing: 0 },
-  { task: B, schedulable: 240, missing: 0 },
-  { task: C, schedulable: 60, missing: 180 },
+  { task: A, schedulable: 180, missing: 0, deferred: 0 },
+  { task: B, schedulable: 240, missing: 0, deferred: 0 },
+  { task: C, schedulable: 60, missing: 180, deferred: 0 },
 ];
 const deficits: Deficit[] = [{ taskId: 'C', missingMinutes: 180, dueDate: '2026-11-20', reason: 'x' }];
 const week = (raw = 120) => [

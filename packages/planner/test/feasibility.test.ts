@@ -37,9 +37,9 @@ describe('allocateByDeadline', () => {
     const w = [cap('2026-11-16', 120), cap('2026-11-17', 0)];
     expect(byId(allocateByDeadline(ordered, w, ctx))).toEqual({ hi: [100, 0], lo: [20, 80] });
   });
-  it('tarefa vencida só conta a capacidade de hoje', () => {
+  it('tarefa vencida usa a capacidade de todo o horizonte, do dia mais cedo ao mais tarde', () => {
     const r = allocateByDeadline([task({ id: 'v', dueDate: '2026-11-10', remainingMinutes: 200 })], week, ctx);
-    expect(byId(r)).toEqual({ v: [120, 80] });
+    expect(byId(r)).toEqual({ v: [200, 0] });
   });
   it('respeita notBefore', () => {
     const r = allocateByDeadline([task({ id: 'n', notBefore: '2026-11-18', dueDate: '2026-11-19', remainingMinutes: 300 })], week, ctx);

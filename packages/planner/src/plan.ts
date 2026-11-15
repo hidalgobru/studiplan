@@ -1,11 +1,11 @@
 import { buildAlternatives } from './alternatives';
-import { buildCapacity } from './capacity';
+import { buildCapacity, isOverdue, DEFAULT_HORIZON_DAYS } from './capacity';
 import { placeBlocks } from './distribute';
 import { allocateByDeadline } from './feasibility';
+import { normalizeInput } from './normalize';
 import { orderTasks } from './order';
-import type { Deficit, Issue, PlanDiff, PlanInput, PlanResult, PlanTask, PlannedBlock } from './types';
-import { keepValidBlocks } from './replan';
 import { compareDates, formatDayMonth, formatMinutes, weekdayName } from './time';
+import type { Deficit, Issue, PlanDiff, PlanInput, PlanResult, PlanTask } from './types';
 import { validateInput } from './validate';
 
 const when = (t: PlanTask): string => `"${t.title}" (${weekdayName(t.dueDate)}, ${formatDayMonth(t.dueDate)})`;
@@ -22,73 +22,97 @@ function summarize(taskCount: number, deficits: Deficit[], tasksById: Map<string
   return `Faltam ${formatMinutes(total)} para cumprir os prazos. ${affected}`;
 }
 
-/** Função pura e determinística. Nunca lança: entradas inválidas viram `issues`. */
-export function plan(input: PlanInput): PlanResult {
-  const validated = validateInput(input);
-  const issues: Issue[] = [...validated.issues];
-  const ctx = { today: input.today, granularity: input.settings.granularity };
+function emptyResult(issues: Issue[], summary: string): PlanResult {
+  return { blocks: [], deficits: [], alternatives: [], issues, deferred: [], summary };
+}
 
-  // Blocos travados já reservam tempo para a atividade: abatem o esforço a planejar.
-  const lockedByTask = new Map<string, number>();
-  for (const b of input.locked) lockedByTask.set(b.taskId, (lockedByTask.get(b.taskId) ?? 0) + (b.end - b.start));
+const blockKey = (b: { taskId: string; date: string; start: number; end: number }): string =>
+  `${b.taskId}|${b.date}|${b.start}|${b.end}`;
+
+/**
+ * Função pura e determinística. Nunca lança: entradas inválidas viram `issues` (a atividade ou o dado
+ * ruim é ignorado) e, no pior caso, devolve um resultado vazio com uma `issue`.
+ */
+export function plan(raw: PlanInput): PlanResult {
+  try {
+    return planNormalized(raw);
+  } catch {
+    return emptyResult(
+      [{ code: 'invalid-input', message: 'Não foi possível planejar com os dados recebidos.' }],
+      'Não foi possível planejar: os dados recebidos são inválidos.',
+    );
+  }
+}
+
+function planNormalized(raw: PlanInput): PlanResult {
+  const normalized = normalizeInput(raw);
+  if ('fatal' in normalized) return emptyResult([normalized.fatal], 'Não foi possível planejar: ' + normalized.fatal.message);
+  const { input } = normalized;
+  const validated = validateInput(input);
+  const issues: Issue[] = [...normalized.issues, ...validated.issues];
+  const ctx = {
+    today: input.today,
+    nowMinute: input.nowMinute,
+    granularity: input.settings.granularity,
+    horizonDays: input.settings.horizonDays ?? DEFAULT_HORIZON_DAYS,
+  };
+
+  // Blocos travados que ainda não terminaram já reservam tempo para a atividade e abatem o esforço.
+  // (`remainingMinutes` já vem líquido do tempo concluído; travado no passado não é abatido de novo.)
+  const reserved = new Map<string, number>();
+  for (const b of input.locked) {
+    const finished = compareDates(b.date, input.today) < 0 || (b.date === input.today && b.end <= input.nowMinute);
+    if (!finished) reserved.set(b.taskId, (reserved.get(b.taskId) ?? 0) + (b.end - b.start));
+  }
   const tasks = validated.tasks
-    .map((t) => ({ ...t, remainingMinutes: t.remainingMinutes - (lockedByTask.get(t.id) ?? 0) }))
+    .map((t) => ({ ...t, remainingMinutes: t.remainingMinutes - (reserved.get(t.id) ?? 0) }))
     .filter((t) => t.remainingMinutes > 0);
 
-  const capacity = buildCapacity(input);
+  const capacity = buildCapacity(input, ctx.horizonDays);
   if (tasks.length > 0 && capacity.every((d) => d.netMinutes === 0)) {
     issues.push({ code: 'no-availability', message: 'Não há nenhum horário disponível no período planejado.' });
   }
 
-  // A alocação por prazo é calculada sobre o problema COMPLETO, igual no plano e no replanejamento.
-  // A ordem também vem das atividades completas, para não mudar entre um passe e outro.
+  // Alocação por prazo sobre o problema COMPLETO; os blocos do plano anterior são reivindicados na colocação.
   const ordered = orderTasks(tasks, capacity, ctx);
   const allocations = allocateByDeadline(ordered, capacity, ctx);
-
-  // Replanejamento: reaproveita blocos anteriores ainda válidos; só o que falta é distribuído.
-  const reuse = input.previous ? keepValidBlocks(input.previous, input, tasks, capacity, ctx) : null;
-  const kept = reuse ? reuse.kept : [];
-  const toPlace = allocations.map((a) => {
-    const keptMin = reuse?.keptMinutes.get(a.task.id) ?? 0;
-    const schedulable = Math.max(0, a.schedulable - keptMin);
-    return { task: a.task, schedulable, missing: a.task.remainingMinutes - keptMin - schedulable };
-  });
-  const placed = placeBlocks(toPlace, reuse ? reuse.capacity : capacity, input.settings, ctx, kept);
-  const unplaced = placed.unplaced;
-  const blocks: PlannedBlock[] = [...kept, ...placed.blocks].sort(
-    (a, b) => compareDates(a.date, b.date) || a.start - b.start || (a.taskId < b.taskId ? -1 : a.taskId > b.taskId ? 1 : 0),
-  );
+  const placed = placeBlocks(allocations, capacity, input.settings, ctx, input.previous ?? []);
 
   const deficits: Deficit[] = [];
-  for (const a of toPlace) {
-    const fragmented = unplaced.get(a.task.id) ?? 0;
+  for (const a of allocations) {
+    const fragmented = placed.unplaced.get(a.task.id) ?? 0;
     const missingMinutes = a.missing + fragmented;
     if (missingMinutes <= 0) continue;
     const parts: string[] = [];
-    if (a.missing > 0) parts.push(`não há horas livres suficientes até o prazo (${when(a.task)})`);
-    if (fragmented > 0) parts.push('parte do tempo ficou em intervalos curtos demais para caber um bloco');
+    if (a.missing > 0) {
+      parts.push(
+        isOverdue(a.task, ctx)
+          ? 'a atividade está atrasada e não há horas livres suficientes no período planejado'
+          : `não há horas livres suficientes até o prazo (${when(a.task)})`,
+      );
+    }
+    if (fragmented > 0) parts.push('parte do tempo não coube nos intervalos livres (blocos curtos ou limite por dia)');
     deficits.push({
-      taskId: a.task.id, missingMinutes, dueDate: a.task.dueDate,
+      taskId: a.task.id,
+      missingMinutes,
+      dueDate: a.task.dueDate,
       reason: `Faltam ${formatMinutes(missingMinutes)} para "${a.task.title}": ${parts.join('; ')}.`,
     });
   }
 
-  const tasksById = new Map(tasks.map((t) => [t.id, t]));
   let diff: PlanDiff | undefined;
   if (input.previous) {
-    const keptKeys = new Set(kept.map((b) => b.taskId + '|' + b.date + '|' + b.start + '|' + b.end));
-    diff = {
-      kept,
-      added: placed.blocks,
-      removed: input.previous.filter((b) => !keptKeys.has(b.taskId + '|' + b.date + '|' + b.start + '|' + b.end)),
-    };
+    const keptKeys = new Set(placed.kept.map(blockKey));
+    diff = { kept: placed.kept, added: placed.added, removed: input.previous.filter((b) => !keptKeys.has(blockKey(b))) };
   }
 
+  const tasksById = new Map(tasks.map((t) => [t.id, t]));
   return {
-    blocks,
+    blocks: placed.blocks,
     deficits,
     alternatives: buildAlternatives(deficits, allocations, capacity, ctx),
     issues,
+    deferred: allocations.filter((a) => a.deferred > 0).map((a) => ({ taskId: a.task.id, minutes: a.deferred })),
     ...(diff ? { diff } : {}),
     summary: summarize(tasks.length, deficits, tasksById),
   };

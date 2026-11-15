@@ -36,6 +36,8 @@ export interface PlannerSettings {
   bufferRatio: number;
   maxBlocksPerTaskPerDay: number;
   granularity: Minutes;
+  /** Quantos dias à frente planejar (padrão 14). Atividades com prazo além disso são planejadas em parte. */
+  horizonDays?: number;
 }
 
 export interface PlanInput {
@@ -43,7 +45,14 @@ export interface PlanInput {
   nowMinute: Minutes;
   days: DayAvailability[];
   tasks: PlanTask[];
+  /**
+   * Blocos que não podem mudar (fixados pelo usuário ou em andamento). Contrato:
+   * - ocupam a agenda e contam para o teto diário do dia em que estão;
+   * - só os que ainda não terminaram (data futura, ou hoje com fim depois de `nowMinute`) reduzem o
+   *   esforço da atividade: `remainingMinutes` já deve vir líquido do tempo CONCLUÍDO.
+   */
   locked: Block[];
+  /** Blocos do plano aceito anterior, para o replanejamento estável. */
   previous?: Block[];
   settings: PlannerSettings;
 }
@@ -68,7 +77,7 @@ export interface Alternative {
 }
 
 export interface Issue {
-  code: 'duplicate-id' | 'invalid-block-size' | 'invalid-effort' | 'overdue' | 'no-availability';
+  code: 'duplicate-id' | 'invalid-block-size' | 'invalid-effort' | 'invalid-input' | 'overdue' | 'no-availability';
   taskId?: string;
   message: string;
 }
@@ -84,13 +93,15 @@ export interface PlanResult {
   deficits: Deficit[];
   alternatives: Alternative[];
   issues: Issue[];
+  /** Esforço de atividades com prazo além do horizonte que ainda não foi planejado (não é déficit). */
+  deferred: Array<{ taskId: string; minutes: Minutes }>;
   diff?: PlanDiff;
   summary: string;
 }
 
-export const DEFAULT_SETTINGS: PlannerSettings = {
+export const DEFAULT_SETTINGS: Readonly<PlannerSettings> = Object.freeze({
   dailyCapMinutes: 240,
   bufferRatio: 0.2,
   maxBlocksPerTaskPerDay: 2,
   granularity: 15,
-};
+});

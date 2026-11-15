@@ -22,6 +22,9 @@ describe('plan — cenário dourado 11 h para 8 h', () => {
   it('é determinística', () => {
     expect(plan(elevenForEight())).toEqual(r);
   });
+  it('saída completa versionada (snapshot): qualquer mudança de comportamento aparece no diff', () => {
+    expect(r).toMatchSnapshot();
+  });
 });
 
 describe('plan — outros cenários', () => {
