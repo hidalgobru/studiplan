@@ -49,3 +49,11 @@ export function weekdayName(date: DateStr): string {
 export function formatDayMonth(date: DateStr): string {
   return `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 }
+
+/** 180 → "3 h", 90 → "1 h 30 min", 45 → "45 min" */
+export function formatMinutes(m: Minutes): string {
+  const h = Math.floor(m / 60);
+  const r = m % 60;
+  if (h === 0) return `${r} min`;
+  return r === 0 ? `${h} h` : `${h} h ${r} min`;
+}

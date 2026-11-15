@@ -65,3 +65,12 @@ describe('weekdayName e formatDayMonth', () => {
     expect(formatDayMonth('2026-11-05')).toBe('05/11');
   });
 });
+
+import { formatMinutes } from '../src/time';
+describe('formatMinutes', () => {
+  it('formata horas e minutos em pt-BR', () => {
+    expect(formatMinutes(180)).toBe('3 h');
+    expect(formatMinutes(90)).toBe('1 h 30 min');
+    expect(formatMinutes(45)).toBe('45 min');
+  });
+});
