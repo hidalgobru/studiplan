@@ -1,5 +1,5 @@
 // Ligação com o Chrome/Edge: seletor de pasta, memória do acesso (IndexedDB) e trava de aba.
-// Não tem teste automático (o seletor não pode ser automatizado): ver o roteiro manual no README.
+// Só a trava tem teste automático (o seletor não pode ser automatizado): ver a conferência manual no README.
 import { FsaFolder } from '../storage/fsaFolder';
 import type { PickedFolder, SessionEnv } from './session';
 
@@ -36,13 +36,16 @@ async function handleStore(mode: IDBTransactionMode): Promise<IDBObjectStore> {
 }
 
 /** Segura a trava enquanto a aba viver; o navegador a solta sozinho quando ela fecha ou trava. */
-function acquireTabLock(): Promise<boolean> {
+export function acquireTabLock(): Promise<boolean> {
   if (!navigator.locks) return Promise.resolve(true);
   return new Promise((resolve) => {
-    void navigator.locks.request('studiplan', { ifAvailable: true }, (lock) => {
-      resolve(lock !== null);
-      return lock ? new Promise<void>(() => {}) : undefined;
-    });
+    navigator.locks
+      .request('studiplan', { ifAvailable: true }, (lock) => {
+        resolve(lock !== null);
+        return lock ? new Promise<void>(() => {}) : undefined;
+      })
+      // Sem a trava ainda há a conferência do arquivo antes de gravar; ficar parado em "Abrindo…" seria pior.
+      .catch(() => resolve(true));
   });
 }
 
