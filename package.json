@@ -3,9 +3,16 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "workspaces": ["packages/*"],
-  "engines": { "node": ">=20" },
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
+    "dev": "npm run dev -w @studiplan/web",
+    "build": "npm run build -w @studiplan/web",
     "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present"
   }
