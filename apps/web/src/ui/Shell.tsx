@@ -1,0 +1,43 @@
+// Moldura do app aberto: barra lateral, estado de gravação e a página da seção escolhida.
+import { useState } from 'react';
+import type { DataStore } from '../storage/dataStore';
+import { SaveStatus, type SaveActions } from './SaveStatus';
+
+const SECTIONS = ['Início', 'Atividades', 'Matérias', 'Progresso', 'Configurações'] as const;
+type Section = (typeof SECTIONS)[number];
+
+type ShellProps = { store: DataStore; folderName: string; onChooseFolder(): unknown } & SaveActions;
+
+export function Shell({ store, folderName, onChooseFolder, ...actions }: ShellProps) {
+  const [section, setSection] = useState<Section>('Início');
+  return (
+    <div className="shell">
+      <aside className="sidebar">
+        <h1>StudiPlan</h1>
+        <button type="button" className="button new-task" disabled title="Chega na próxima versão">
+          + Nova atividade
+        </button>
+        <nav aria-label="Seções">
+          {SECTIONS.map((name) => (
+            <button key={name} type="button" aria-current={name === section ? 'page' : undefined} onClick={() => setSection(name)}>
+              {name}
+            </button>
+          ))}
+        </nav>
+        <div className="folder">
+          <p>Pasta: {folderName}</p>
+          <button type="button" className="button secondary" onClick={() => void onChooseFolder()}>
+            Trocar de pasta
+          </button>
+        </div>
+      </aside>
+      <div className="content">
+        <SaveStatus store={store} {...actions} />
+        <main>
+          <h2>{section}</h2>
+          <p>Em construção.</p>
+        </main>
+      </div>
+    </div>
+  );
+}
