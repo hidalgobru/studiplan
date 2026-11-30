@@ -340,3 +340,11 @@ legend {
   background: repeating-linear-gradient(45deg, #d9d3c6, #d9d3c6 4px, #e9e3d7 4px, #e9e3d7 8px);
   cursor: not-allowed;
 }
+
+.narrow {
+  max-width: 34rem;
+}
+
+.content section {
+  margin-bottom: 2rem;
+}

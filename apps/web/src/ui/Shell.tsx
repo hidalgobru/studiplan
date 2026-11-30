@@ -3,6 +3,7 @@ import { useState } from 'react';
 import type { DataStore } from '../storage/dataStore';
 import { CoursesPage } from './CoursesPage';
 import { SaveStatus, type SaveActions } from './SaveStatus';
+import { SettingsPage } from './SettingsPage';
 
 const SECTIONS = ['Início', 'Atividades', 'Matérias', 'Progresso', 'Configurações'] as const;
 type Section = (typeof SECTIONS)[number];
@@ -36,7 +37,9 @@ export function Shell({ store, folderName, onChooseFolder, ...actions }: ShellPr
         <SaveStatus store={store} {...actions} />
         <main>
           <h2>{section}</h2>
-          {section === 'Matérias' ? <CoursesPage store={store} /> : <p>Em construção.</p>}
+          {section === 'Matérias' && <CoursesPage store={store} />}
+          {section === 'Configurações' && <SettingsPage store={store} />}
+          {section !== 'Matérias' && section !== 'Configurações' && <p>Em construção.</p>}
         </main>
       </div>
     </div>

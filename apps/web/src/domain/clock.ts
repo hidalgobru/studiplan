@@ -30,3 +30,9 @@ export function validateTimes(start: string, end: string): { start?: string; end
   else if (from !== null && to <= from) errors.end = 'O fim precisa ser depois do início.';
   return errors;
 }
+
+/** A data local (não a de UTC) no formato YYYY-MM-DD. */
+export function todayOf(now: Date): string {
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
