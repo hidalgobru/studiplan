@@ -22,6 +22,8 @@ export interface PlanTask {
   minBlock: Minutes;
   maxBlock: Minutes;
   notBefore?: DateStr;
+  /** Folga preferida antes do prazo (padrão 0). É preferência: nunca gera déficit. */
+  marginMinutes?: Minutes;
 }
 
 export interface Block {
@@ -59,6 +61,8 @@ export interface PlanInput {
 
 export interface PlannedBlock extends Block {
   explanation: string;
+  /** Presente quando o bloco cai dentro da folga antes do prazo. */
+  noMargin?: boolean;
 }
 
 export interface Deficit {
@@ -96,6 +100,8 @@ export interface PlanResult {
   /** Esforço de atividades com prazo além do horizonte que ainda não foi planejado (não é déficit). */
   deferred: Array<{ taskId: string; minutes: Minutes }>;
   diff?: PlanDiff;
+  /** Atividades com algum bloco sem folga (ids ordenados, sem repetição). */
+  noMargin: string[];
   summary: string;
 }
 

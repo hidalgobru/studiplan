@@ -43,7 +43,7 @@ function normalizeSettings(raw: unknown, issues: Issue[]): PlannerSettings {
   return out;
 }
 
-function normalizeBlocks(raw: unknown, label: string, issues: Issue[]): Block[] {
+export function normalizeBlocks(raw: unknown, label: string, issues: Issue[]): Block[] {
   if (raw === undefined) return [];
   if (!Array.isArray(raw)) {
     issues.push(invalid(`A lista "${label}" é inválida e foi ignorada.`));

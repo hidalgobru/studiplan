@@ -5,7 +5,7 @@ import { allocateByDeadline } from './feasibility';
 import { normalizeInput } from './normalize';
 import { orderTasks } from './order';
 import { compareDates, formatDayMonth, formatMinutes, weekdayName } from './time';
-import type { Deficit, Issue, PlanDiff, PlanInput, PlanResult, PlanTask } from './types';
+import type { Block, Deficit, Issue, PlanDiff, PlanInput, PlanResult, PlanTask } from './types';
 import { validateInput } from './validate';
 
 const when = (t: PlanTask): string => `"${t.title}" (${weekdayName(t.dueDate)}, ${formatDayMonth(t.dueDate)})`;
@@ -23,7 +23,7 @@ function summarize(taskCount: number, deficits: Deficit[], tasksById: Map<string
 }
 
 function emptyResult(issues: Issue[], summary: string): PlanResult {
-  return { blocks: [], deficits: [], alternatives: [], issues, deferred: [], summary };
+  return { blocks: [], deficits: [], alternatives: [], issues, deferred: [], noMargin: [], summary };
 }
 
 const blockKey = (b: { taskId: string; date: string; start: number; end: number }): string =>
@@ -76,7 +76,25 @@ function planNormalized(raw: PlanInput): PlanResult {
   // Alocação por prazo sobre o problema COMPLETO; os blocos do plano anterior são reivindicados na colocação.
   const ordered = orderTasks(tasks, capacity, ctx);
   const allocations = allocateByDeadline(ordered, capacity, ctx);
-  const placed = placeBlocks(allocations, capacity, input.settings, ctx, input.previous ?? []);
+  // A folga é preferência e nunca pode custar déficit: se preferi-la deixar mais minutos sem encaixe
+  // (fragmentação, limite por dia), vale o resultado sem a preferência (os blocos continuam marcados).
+  const place = (preferMargin: boolean, previous: Block[] = input.previous ?? []) =>
+    placeBlocks(allocations, capacity, input.settings, ctx, previous, preferMargin);
+  const lost = (p: ReturnType<typeof place>) => [...p.unplaced.values()].reduce((s, m) => s + m, 0);
+  let placed = place(true);
+  if (lost(placed) > 0 && tasks.some((t) => (t.marginMinutes ?? 0) > 0)) {
+    const plain = place(false);
+    if (lost(plain) < lost(placed)) placed = plain;
+  }
+  // Blocos dentro da folga saem dela quando há espaço antes. Só vale se for estritamente melhor (menos
+  // minutos sem folga, sem perder encaixe) e repete até não haver ganho: o plano resultante é um ponto
+  // fixo, então replanejar a mesma entrada não muda nada.
+  const inMargin = (p: ReturnType<typeof place>) => p.blocks.reduce((s, b) => s + (b.noMargin ? b.end - b.start : 0), 0);
+  while (inMargin(placed) > 0) {
+    const better = place(true, placed.blocks.filter((b) => !b.noMargin));
+    if (lost(better) > lost(placed) || inMargin(better) >= inMargin(placed)) break;
+    placed = better;
+  }
 
   const deficits: Deficit[] = [];
   for (const a of allocations) {
@@ -102,8 +120,13 @@ function planNormalized(raw: PlanInput): PlanResult {
 
   let diff: PlanDiff | undefined;
   if (input.previous) {
-    const keptKeys = new Set(placed.kept.map(blockKey));
-    diff = { kept: placed.kept, added: placed.added, removed: input.previous.filter((b) => !keptKeys.has(blockKey(b))) };
+    const previousKeys = new Set(input.previous.map(blockKey));
+    const finalKeys = new Set(placed.blocks.map(blockKey));
+    diff = {
+      kept: placed.blocks.filter((b) => previousKeys.has(blockKey(b))),
+      added: placed.blocks.filter((b) => !previousKeys.has(blockKey(b))),
+      removed: input.previous.filter((b) => !finalKeys.has(blockKey(b))),
+    };
   }
 
   const tasksById = new Map(tasks.map((t) => [t.id, t]));
@@ -114,6 +137,7 @@ function planNormalized(raw: PlanInput): PlanResult {
     issues,
     deferred: allocations.filter((a) => a.deferred > 0).map((a) => ({ taskId: a.task.id, minutes: a.deferred })),
     ...(diff ? { diff } : {}),
+    noMargin: [...new Set(placed.blocks.filter((b) => b.noMargin).map((b) => b.taskId))].sort(),
     summary: summarize(tasks.length, deficits, tasksById),
   };
 }

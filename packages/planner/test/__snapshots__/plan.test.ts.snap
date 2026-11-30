@@ -75,6 +75,7 @@ exports[`plan — cenário dourado 11 h para 8 h > saída completa versionada (s
     },
   ],
   "issues": [],
+  "noMargin": [],
   "summary": "Faltam 3 h para cumprir os prazos. A atividade "Lista" (sexta-feira, 20/11) é a afetada.",
 }
 `;

@@ -1,4 +1,5 @@
 import { isOverdue } from './capacity';
+import { MAX_MARGIN } from './deadline';
 import { isValidDate } from './time';
 import type { Issue, PlanInput, PlanTask } from './types';
 
@@ -54,6 +55,9 @@ export function validateInput(input: PlanInput): { tasks: PlanTask[]; issues: Is
       dueMinute: Number.isFinite(t.dueMinute) ? Math.min(1440, Math.max(0, t.dueMinute)) : 1440,
       priority: t.priority === 1 || t.priority === 2 || t.priority === 3 ? t.priority : 2,
     };
+    if (t.marginMinutes !== undefined) {
+      task.marginMinutes = Number.isFinite(t.marginMinutes) && t.marginMinutes > 0 ? Math.min(t.marginMinutes, MAX_MARGIN) : 0;
+    }
     if (notBefore === undefined) delete task.notBefore;
     else task.notBefore = notBefore;
 
