@@ -1,6 +1,8 @@
 import { useEffect, useSyncExternalStore } from 'react';
+import type { PeriodInput } from '../domain/period';
 import type { Session } from '../session/session';
 import type { DataStore } from '../storage/dataStore';
+import { PeriodStep } from './PeriodStep';
 import { OpeningScreen } from './screens';
 import { Shell } from './Shell';
 
@@ -23,17 +25,33 @@ function useSaveOnLeave(store: DataStore | null) {
   }, [store]);
 }
 
+/** App com os dados carregados: boas-vindas na primeira vez, depois a navegação. */
+function Opened({ session, store, folderName }: { session: Session; store: DataStore; folderName: string }) {
+  const data = useSyncExternalStore(store.subscribe, () => store.data);
+
+  function finishWelcome(period?: PeriodInput) {
+    store.update((d) => ({
+      ...d,
+      periods: period ? [...d.periods, { id: crypto.randomUUID(), ...period }] : d.periods,
+      onboardingCompletedAt: new Date().toISOString(),
+    }));
+  }
+
+  if (data.onboardingCompletedAt === null) return <PeriodStep onSave={finishWelcome} onSkip={() => finishWelcome()} />;
+  return (
+    <Shell
+      store={store}
+      folderName={folderName}
+      onReload={() => session.reload()}
+      onGrantPermission={() => session.grantPermission()}
+    />
+  );
+}
+
 export function App({ session }: { session: Session }) {
   const state = useSyncExternalStore(session.subscribe, () => session.state);
   useSaveOnLeave(state.kind === 'ready' ? state.store : null);
 
   if (state.kind !== 'ready') return <OpeningScreen state={state} session={session} />;
-  return (
-    <Shell
-      store={state.store}
-      folderName={state.folderName}
-      onReload={() => session.reload()}
-      onGrantPermission={() => session.grantPermission()}
-    />
-  );
+  return <Opened session={session} store={state.store} folderName={state.folderName} />;
 }
