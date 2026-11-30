@@ -40,9 +40,14 @@ export function addDays(date: DateStr, n: number): DateStr {
 
 const WEEKDAYS = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
 
-export function weekdayName(date: DateStr): string {
+/** 0 = domingo … 6 = sábado. */
+export function weekdayOf(date: DateStr): number {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];
-  return WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()]!;
+  return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+}
+
+export function weekdayName(date: DateStr): string {
+  return WEEKDAYS[weekdayOf(date)]!;
 }
 
 /** "2026-11-05" → "05/11" */
