@@ -295,3 +295,48 @@ legend {
   background: var(--danger);
   color: var(--surface);
 }
+
+/* Grade de disponibilidade */
+.grid {
+  display: grid;
+  grid-template-columns: 3.5rem repeat(7, minmax(2.25rem, 1fr));
+  gap: 2px;
+  max-width: 40rem;
+  margin-top: 0.75rem;
+  user-select: none;
+}
+
+.grid-row {
+  display: contents;
+}
+
+.grid-day {
+  text-align: center;
+  font-weight: 600;
+}
+
+.grid-time {
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.1rem;
+}
+
+.cell {
+  height: 1.1rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.cell[aria-pressed='true'] {
+  border-color: var(--purple);
+  background: var(--purple);
+}
+
+.cell:disabled {
+  border-color: var(--border);
+  background: repeating-linear-gradient(45deg, #d9d3c6, #d9d3c6 4px, #e9e3d7 4px, #e9e3d7 8px);
+  cursor: not-allowed;
+}
