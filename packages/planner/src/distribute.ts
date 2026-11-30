@@ -1,4 +1,5 @@
 import { windowDays, type DayCapacity, type PlanContext, isOverdue } from './capacity';
+import { isWithinMargin, markMargin, shiftDeadline } from './deadline';
 import type { Allocation } from './feasibility';
 import { compareBlocks, compareDates, formatDayMonth, subtractWindows, weekdayName } from './time';
 import type { Block, DateStr, Minutes, PlanTask, PlannedBlock, PlannerSettings, TimeWindow } from './types';
@@ -88,6 +89,15 @@ export function placeBlocks(
     const clipOf = new Map(window.map((w) => [w.day.date, w.clip]));
     const candidates = window.map((w) => days.get(w.day.date)!);
 
+    // Folga: primeiro tenta até o prazo recuado; só se não couber, até o prazo real.
+    const soft = !overdue && (task.marginMinutes ?? 0) > 0 ? shiftDeadline(task.dueDate, task.dueMinute, task.marginMinutes!) : null;
+    const softClipOf = (date: DateStr): Minutes => {
+      if (!soft || date < soft.date) return clipOf.get(date)!;
+      return date === soft.date ? Math.min(clipOf.get(date)!, soft.minute) : 0;
+    };
+    const passes = soft ? [softClipOf, (date: DateStr) => clipOf.get(date)!] : [(date: DateStr) => clipOf.get(date)!];
+    const mark = (b: PlannedBlock): PlannedBlock => markMargin(b, !overdue && isWithinMargin(b, task));
+
     // 1) reivindica blocos anteriores ainda válidos, sem passar do que a alocação permite
     let claimed = 0;
     for (const b of previous.filter((p) => p.taskId === task.id).sort(compareBlocks)) {
@@ -101,10 +111,10 @@ export function placeBlocks(
       if (!day.free.some((w) => w.start <= b.start && b.end <= w.end)) continue;
       occupy(day, task.id, b.start, b.end);
       claimed += size;
-      kept.push({
+      kept.push(mark({
         taskId: b.taskId, date: b.date, start: b.start, end: b.end,
         explanation: (b as Partial<PlannedBlock>).explanation ?? `Mantido do plano anterior: "${task.title}".`,
-      });
+      }));
     }
 
     // 2) distribui o restante
@@ -113,31 +123,39 @@ export function placeBlocks(
     while (queue.length > 0) {
       const size = queue.shift()!;
       let best: { day: DayState; gap: TimeWindow; ratio: number } | null = null;
-      for (const d of candidates) {
-        const clip = clipOf.get(d.date)!;
-        if (d.net - d.used < size) continue;
-        if ((d.counts.get(task.id) ?? 0) >= settings.maxBlocksPerTaskPerDay) continue;
-        const gap = d.free.find((w) => Math.min(w.end, clip) - w.start >= size);
-        if (!gap) continue;
-        const ratio = d.net === 0 ? 1 : d.used / d.net;
-        if (best === null || ratio < best.ratio - 1e-9) best = { day: d, gap, ratio };
+      for (const clipFor of passes) {
+        for (const d of candidates) {
+          const clip = clipFor(d.date);
+          if (d.net - d.used < size) continue;
+          if ((d.counts.get(task.id) ?? 0) >= settings.maxBlocksPerTaskPerDay) continue;
+          const gap = d.free.find((w) => Math.min(w.end, clip) - w.start >= size);
+          if (!gap) continue;
+          const ratio = d.net === 0 ? 1 : d.used / d.net;
+          if (best === null || ratio < best.ratio - 1e-9) best = { day: d, gap, ratio };
+        }
+        if (best) break;
       }
 
       if (best) {
         const { day, gap, ratio } = best;
-        added.push({
+        added.push(mark({
           taskId: task.id, date: day.date, start: gap.start, end: gap.start + size,
           explanation: explain(task, day.date, ratio, overdue),
-        });
+        }));
         occupy(day, task.id, gap.start, gap.start + size);
         continue;
       }
 
       // Não coube inteiro: ocupa o maior espaço disponível (≥ bloco mínimo) e tenta o resto.
       // Se nem isso cabe, a sobra fica como unplaced; um replanejamento da mesma entrada não a reencaixa.
-      const maxRoom = Math.max(0, ...candidates.map((d) => roomFor(d, task.id, clipOf.get(d.date)!, settings)));
-      const chunk = Math.floor(maxRoom / g) * g;
-      if (size >= lowerBound && chunk >= lowerBound) queue.unshift(chunk, size - chunk);
+      // O maior espaço respeitando a folga vem antes do maior espaço até o prazo real.
+      let chunk = 0;
+      for (const clipFor of passes) {
+        const maxRoom = Math.max(0, ...candidates.map((d) => roomFor(d, task.id, clipFor(d.date), settings)));
+        chunk = Math.floor(maxRoom / g) * g;
+        if (chunk >= lowerBound) break;
+      }
+      if (size >= lowerBound && chunk >= lowerBound && chunk < size) queue.unshift(chunk, size - chunk);
       else unplaced.set(task.id, (unplaced.get(task.id) ?? 0) + size);
     }
   }

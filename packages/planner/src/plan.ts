@@ -23,7 +23,7 @@ function summarize(taskCount: number, deficits: Deficit[], tasksById: Map<string
 }
 
 function emptyResult(issues: Issue[], summary: string): PlanResult {
-  return { blocks: [], deficits: [], alternatives: [], issues, deferred: [], summary };
+  return { blocks: [], deficits: [], alternatives: [], issues, deferred: [], noMargin: [], summary };
 }
 
 const blockKey = (b: { taskId: string; date: string; start: number; end: number }): string =>
@@ -114,6 +114,7 @@ function planNormalized(raw: PlanInput): PlanResult {
     issues,
     deferred: allocations.filter((a) => a.deferred > 0).map((a) => ({ taskId: a.task.id, minutes: a.deferred })),
     ...(diff ? { diff } : {}),
+    noMargin: [...new Set(placed.blocks.filter((b) => b.noMargin).map((b) => b.taskId))].sort(),
     summary: summarize(tasks.length, deficits, tasksById),
   };
 }
