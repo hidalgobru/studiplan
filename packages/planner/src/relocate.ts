@@ -1,0 +1,91 @@
+import { buildCapacity, dayRoom, isOverdue, windowDays, type PlanContext } from './capacity';
+import { isWithinMargin, markMargin, shiftDeadline } from './deadline';
+import { normalizeBlocks, normalizeInput } from './normalize';
+import { compareBlocks, compareDates, formatDayMonth, weekdayName } from './time';
+import type { Block, DateStr, Minutes, PlanInput, PlanTask, PlannedBlock } from './types';
+import { validateInput } from './validate';
+
+export interface RelocateInput {
+  /** `today`, `nowMinute`, `days`, `tasks`, `settings`; `locked` = tempo que não se move; `previous` é ignorado. */
+  input: PlanInput;
+  /** Blocos a mudar de lugar. */
+  move: Block[];
+  /** Demais blocos do plano, que ficam onde estão. */
+  others: Block[];
+}
+
+export interface RelocateResult {
+  moved: Array<{ from: Block; to: PlannedBlock }>;
+  /** Sem horário livre antes do prazo: a interface abre o modal. */
+  failed: Block[];
+}
+
+function findSlot(input: PlanInput, task: PlanTask, from: Block, taken: Block[]): PlannedBlock | null {
+  const { today, nowMinute, settings } = input;
+  const ctx: PlanContext = { today, nowMinute, granularity: settings.granularity };
+  const capacity = buildCapacity({ ...input, locked: [...input.locked, ...taken] });
+  const size = from.end - from.start;
+  const g = settings.granularity;
+  const overdue = isOverdue(task, ctx);
+
+  // A busca começa no maior entre "agora" e o fim do bloco original.
+  const startDate: DateStr = compareDates(from.date, today) > 0 ? from.date : today;
+  let startMinute: Minutes = from.date === startDate ? from.end : 0;
+  if (startDate === today) startMinute = Math.max(startMinute, nowMinute);
+
+  const window = windowDays(capacity, task, ctx).filter((wd) => compareDates(wd.day.date, startDate) >= 0);
+  const soft = !overdue && (task.marginMinutes ?? 0) > 0 ? shiftDeadline(task.dueDate, task.dueMinute, task.marginMinutes!) : null;
+  const softClip = (date: DateStr, clip: Minutes): Minutes => {
+    if (!soft || compareDates(date, soft.date) < 0) return clip;
+    return date === soft.date ? Math.min(clip, soft.minute) : 0;
+  };
+
+  for (const preferMargin of soft ? [true, false] : [false]) {
+    for (const wd of window) {
+      if (dayRoom(wd, g) < size) continue;
+      const limit = preferMargin ? softClip(wd.day.date, wd.clip) : wd.clip;
+      for (const free of wd.day.free) {
+        const earliest = wd.day.date === startDate ? Math.max(free.start, startMinute) : free.start;
+        const start = Math.ceil(earliest / g) * g;
+        if (start + size > Math.min(free.end, limit)) continue;
+        const to: PlannedBlock = {
+          taskId: task.id,
+          date: wd.day.date,
+          start,
+          end: start + size,
+          explanation: `Movido para ${weekdayName(wd.day.date)} (${formatDayMonth(wd.day.date)}), o próximo horário livre.`,
+        };
+        return markMargin(to, !overdue && isWithinMargin(to, task));
+      }
+    }
+  }
+  return null;
+}
+
+/**
+ * Leva cada bloco para o próximo horário livre, mesmo tamanho, em ordem de data e início.
+ * Pura; nunca lança: o que não der para mover volta em `failed`.
+ */
+export function relocateBlocks(args: RelocateInput): RelocateResult {
+  const requested: Block[] = Array.isArray(args?.move) ? args.move : [];
+  try {
+    const normalized = normalizeInput(args.input);
+    if ('fatal' in normalized) return { moved: [], failed: requested };
+    const input = { ...normalized.input, previous: undefined };
+    const tasks = new Map(validateInput(input).tasks.map((t) => [t.id, t]));
+    const move = normalizeBlocks(args.move, 'move', []).sort(compareBlocks);
+    const taken = normalizeBlocks(args.others, 'others', []);
+
+    const result: RelocateResult = { moved: [], failed: [] };
+    for (const from of move) {
+      const task = tasks.get(from.taskId);
+      const to = task ? findSlot(input, task, from, taken) : null;
+      if (to) result.moved.push({ from, to });
+      else result.failed.push(from);
+      taken.push(to ?? from); // quem não se moveu continua ocupando o próprio horário
+    }
+    return result;
+  } catch {
+    return { moved: [], failed: requested };
+  }
+}
