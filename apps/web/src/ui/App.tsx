@@ -37,11 +37,23 @@ function Opened({ session, store, folderName }: { session: Session; store: DataS
     }));
   }
 
-  if (data.onboardingCompletedAt === null) return <PeriodStep onSave={finishWelcome} onSkip={() => finishWelcome()} />;
+  const chooseFolder = () => session.chooseFolder();
+
+  if (data.onboardingCompletedAt === null) {
+    return (
+      <PeriodStep
+        folderName={folderName}
+        onChooseFolder={chooseFolder}
+        onSave={finishWelcome}
+        onSkip={() => finishWelcome()}
+      />
+    );
+  }
   return (
     <Shell
       store={store}
       folderName={folderName}
+      onChooseFolder={chooseFolder}
       onReload={() => session.reload()}
       onGrantPermission={() => session.grantPermission()}
     />

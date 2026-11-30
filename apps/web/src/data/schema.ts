@@ -153,7 +153,9 @@ export function parseData(text: string): ParseResult {
   if (typeof version === 'number' && version > SCHEMA_VERSION) return { kind: 'newer' };
   // Quando existir a versão 2, a migração das antigas entra aqui, antes da validação.
   const result = appData.safeParse(raw);
-  return result.success ? { kind: 'ok', data: result.data } : { kind: 'invalid' };
+  // Devolvemos o objeto lido (não o do Zod, que descarta campos desconhecidos): assim, uma versão antiga do app
+  // não apaga o que uma mais nova acrescentou. Por isso o esquema não pode ter transformações nem valores padrão.
+  return result.success ? { kind: 'ok', data: raw as AppData } : { kind: 'invalid' };
 }
 
 export const serializeData = (data: AppData): string => `${JSON.stringify(data, null, 2)}\n`;

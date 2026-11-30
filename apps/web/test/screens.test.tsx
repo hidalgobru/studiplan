@@ -185,3 +185,11 @@ describe('saída da aba', () => {
     delete (document as { visibilityState?: unknown }).visibilityState;
   });
 });
+
+describe('trocar de pasta', () => {
+  it('a barra lateral oferece a troca', async () => {
+    const { stub } = opened();
+    await click('Trocar de pasta');
+    expect(stub.chooseFolder).toHaveBeenCalled();
+  });
+});

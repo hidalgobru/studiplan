@@ -68,10 +68,15 @@ export class Session {
     });
   }
 
+  /** Escolhe (ou troca) a pasta. Com o app aberto, só troca depois de guardar o que está pendente. */
   async chooseFolder(): Promise<void> {
     await this.run(async () => {
-      const picked = await this.env.pickFolder();
+      const state = this.current;
+      // O seletor precisa ser a primeira chamada depois do clique. Se ele falhar com o app aberto, nada muda.
+      const picking = this.env.pickFolder();
+      const picked = await (state.kind === 'ready' ? picking.catch(() => null) : picking);
       if (!picked) return;
+      if (state.kind === 'ready' && !(await this.secure(state.store))) return;
       this.picked = picked;
       await this.open(picked, true);
     });
@@ -113,8 +118,7 @@ export class Session {
     const state = this.current;
     const picked = this.picked;
     if (state.kind !== 'ready' || !picked) return false;
-    await state.store.flush();
-    if (state.store.status.kind !== 'saved' && !(await state.store.keepCopy())) return false;
+    if (!(await this.secure(state.store))) return false;
     await this.run(() => this.open(picked, false));
     return true;
   }
@@ -124,6 +128,12 @@ export class Session {
     const state = this.current;
     if (state.kind !== 'ready' || !this.picked) return;
     if (await this.picked.requestPermission()) await state.store.flush();
+  }
+
+  /** Grava o pendente ou, se não der, guarda uma cópia. False: sair desta tela perderia a mudança. */
+  private async secure(store: DataStore): Promise<boolean> {
+    await store.flush();
+    return store.status.kind === 'saved' || (await store.keepCopy());
   }
 
   private async open(picked: PickedFolder, justChosen: boolean): Promise<void> {

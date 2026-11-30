@@ -155,3 +155,29 @@ describe('nunca perder dados', () => {
     expect(folder.writes).toBe(0);
   });
 });
+
+describe('falhas nas cópias', () => {
+  it('falha ao apagar cópias antigas não gera uma cópia por gravação nem alarme', async () => {
+    const { folder, store } = setup();
+    for (let i = 0; i < 25; i++) folder.files.set(`backups/studiplan-20260101-0000${String(i).padStart(2, '0')}.json`, initial);
+    folder.remove = async () => {
+      throw new Error('arquivo preso');
+    };
+    store.update(mark('2026-12-01'));
+    await wait(500);
+    store.update(mark('2026-12-02'));
+    await wait(500);
+    expect(copies(folder, 'studiplan')).toHaveLength(26);
+    expect(store.status).toEqual({ kind: 'saved', backupFailed: false });
+  });
+  it('se a primeira cópia falhar, o estado encontrado ao abrir ainda é guardado depois', async () => {
+    const { folder, store } = setup();
+    folder.failBackups = true;
+    store.update(mark('2026-12-01'));
+    await wait(500);
+    folder.failBackups = false;
+    store.update(mark('2026-12-02'));
+    await wait(500);
+    expect(copies(folder, 'studiplan').map((p) => folder.files.get(p))).toEqual([initial]);
+  });
+});

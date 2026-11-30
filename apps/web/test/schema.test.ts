@@ -43,3 +43,12 @@ describe('formato dos dados', () => {
     expect(kindOf(withData({ tasks: [{ ...task, courseId: 'sumiu' }] }))).toBe('ok');
   });
 });
+
+describe('campos que esta versão não conhece', () => {
+  it('sobrevivem à leitura e à gravação', () => {
+    const future = { ...withData({ periods: [{ ...period, novo: 1 }] }), outraCoisa: ['x'] };
+    const parsed = parseData(JSON.stringify(future));
+    if (parsed.kind !== 'ok') throw new Error(parsed.kind);
+    expect(JSON.parse(serializeData(parsed.data))).toEqual(future);
+  });
+});

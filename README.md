@@ -34,7 +34,7 @@ Na primeira vez o app pede uma pasta. Use uma pasta local comum, como `Documento
 - `backups/studiplan-*.json`: o estado encontrado ao abrir e, depois, no máximo uma cópia a cada 10 minutos. Ficam as 20 mais recentes e a última de cada dia por 30 dias.
 - `backups/conflito-*.json` e `backups/corrompido-*.json`: o que o app preservou antes de reler ou substituir o arquivo. Não são apagados sozinhos.
 
-O app não sobrescreve um arquivo alterado por fora: ele avisa e oferece recarregar. Nada é enviado para a internet. A cada nova sessão o navegador pede um clique para liberar a pasta.
+O app não sobrescreve um arquivo alterado por fora: ele avisa e oferece recarregar. Se escolheu a pasta errada, use **Trocar de pasta** na barra lateral. Nada é enviado para a internet. A cada nova sessão o navegador pede um clique para liberar a pasta.
 
 ## O planner
 

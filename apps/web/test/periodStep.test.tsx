@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { emptyData, serializeData, type AppData } from '../src/data/schema';
 import type { Session } from '../src/session/session';
 import { DataStore } from '../src/storage/dataStore';
@@ -9,13 +9,14 @@ import { DATA_FILE, MemoryFolder } from '../src/storage/folder';
 import { App } from '../src/ui/App';
 
 afterEach(cleanup);
+const chooseFolder = vi.fn(async () => {});
 
 function opened(data: AppData = emptyData()) {
   const folder = new MemoryFolder();
   folder.files.set(DATA_FILE, serializeData(data));
   const store = new DataStore({ folder, data, diskText: serializeData(data), debounceMs: 60_000 });
   const state = { kind: 'ready' as const, store, folderName: 'StudiPlan' };
-  const session = { state, subscribe: () => () => {} } as unknown as Session;
+  const session = { state, subscribe: () => () => {}, chooseFolder } as unknown as Session;
   render(<App session={session} />);
   return store;
 }
@@ -59,6 +60,12 @@ describe('boas-vindas: período', () => {
     expect(store.data.periods).toEqual([]);
     expect(store.data.onboardingCompletedAt).not.toBeNull();
     expect(screen.getByRole('navigation')).toBeTruthy();
+  });
+  it('mostra a pasta e deixa trocar, caso tenha sido a errada', async () => {
+    opened();
+    expect(screen.getByRole('main').textContent).toContain('Pasta: StudiPlan');
+    await click('Escolher outra pasta');
+    expect(chooseFolder).toHaveBeenCalled();
   });
   it('quem já concluiu não vê o passo', () => {
     opened({ ...emptyData(), onboardingCompletedAt: '2026-11-30T12:00:00.000Z' });

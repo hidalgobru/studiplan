@@ -27,6 +27,8 @@ export class DataStore {
   private current: AppData;
   /** Último texto que lemos ou escrevemos: se o arquivo for diferente disso, alguém mexeu nele. */
   private diskText: string | null;
+  /** O que havia no arquivo ao abrir; é o conteúdo da primeira cópia. */
+  private readonly openingText: string | null;
   private state: SaveStatus = { kind: 'saved', backupFailed: false };
   private listeners = new Set<() => void>();
   private version = 0; // aumenta a cada mudança
@@ -41,6 +43,7 @@ export class DataStore {
     this.folder = o.folder;
     this.current = o.data;
     this.diskText = o.diskText;
+    this.openingText = o.diskText;
     this.now = o.now ?? (() => new Date());
     this.debounceMs = o.debounceMs ?? 500;
   }
@@ -132,17 +135,27 @@ export class DataStore {
     const first = this.lastBackupAt === null;
     if (!first && now.getTime() - this.lastBackupAt! < BACKUP_INTERVAL_MS) return;
     // Na primeira vez guardamos o que encontramos ao abrir; depois, o conteúdo novo.
-    const content = first ? this.diskText : newText;
+    const content = first ? (this.openingText ?? this.diskText) : newText;
     if (content === null) return;
     try {
       await this.folder.write(stampName('studiplan', now), content);
+    } catch {
+      this.backupFailed = true;
+      return;
+    }
+    this.lastBackupAt = now.getTime();
+    this.backupFailed = false;
+    await this.removeOldBackups(now);
+  }
+
+  /** A cópia já foi feita: um arquivo antigo preso só fica para a próxima limpeza. */
+  private async removeOldBackups(now: Date): Promise<void> {
+    try {
       for (const name of backupsToDelete(await this.folder.list(BACKUP_DIR), now)) {
         await this.folder.remove(`${BACKUP_DIR}/${name}`);
       }
-      this.lastBackupAt = now.getTime();
-      this.backupFailed = false;
     } catch {
-      this.backupFailed = true;
+      // tenta de novo na próxima cópia
     }
   }
 

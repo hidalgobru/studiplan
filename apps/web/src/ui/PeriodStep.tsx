@@ -8,7 +8,14 @@ const FIELDS: Array<{ key: keyof PeriodInput; label: string; type: string; place
   { key: 'endDate', label: 'Fim', type: 'date' },
 ];
 
-export function PeriodStep({ onSave, onSkip }: { onSave(period: PeriodInput): void; onSkip(): void }) {
+interface PeriodStepProps {
+  folderName: string;
+  onChooseFolder(): unknown;
+  onSave(period: PeriodInput): void;
+  onSkip(): void;
+}
+
+export function PeriodStep({ folderName, onChooseFolder, onSave, onSkip }: PeriodStepProps) {
   const [values, setValues] = useState<PeriodInput>({ name: '', startDate: '', endDate: '' });
   const [errors, setErrors] = useState<PeriodErrors>({});
 
@@ -51,6 +58,12 @@ export function PeriodStep({ onSave, onSkip }: { onSave(period: PeriodInput): vo
           Pular
         </button>
       </form>
+      <p className="folder">
+        Pasta: <strong>{folderName}</strong>. Já usava o StudiPlan e isto está vazio? Talvez seja outra pasta.
+      </p>
+      <button type="button" className="button secondary" onClick={() => void onChooseFolder()}>
+        Escolher outra pasta
+      </button>
     </main>
   );
 }

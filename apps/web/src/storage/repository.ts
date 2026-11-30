@@ -24,8 +24,10 @@ export async function loadData(folder: Folder): Promise<LoadResult> {
 
 async function latestValidBackup(folder: Folder): Promise<string | null> {
   const names = await folder.list(BACKUP_DIR);
-  // O nome começa com a data, então a ordem alfabética invertida é da mais nova para a mais antiga.
-  for (const name of names.filter((n) => n.startsWith('studiplan-')).sort().reverse()) {
+  // Valem as cópias periódicas e as de conflito (a versão que estava na tela), da mais nova para a mais antiga.
+  const copies = names.filter((n) => /^(studiplan|conflito)-/.test(n));
+  const stamp = (name: string) => name.slice(name.indexOf('-'));
+  for (const name of copies.sort((a, b) => stamp(b).localeCompare(stamp(a)))) {
     const text = await folder.read(`${BACKUP_DIR}/${name}`);
     if (text !== null && parseData(text).kind === 'ok') return `${BACKUP_DIR}/${name}`;
   }

@@ -185,3 +185,53 @@ describe('com o app aberto', () => {
     expect(folder.files.get(DATA_FILE)).toContain('2026-12-01');
   });
 });
+
+describe('recuperar o que estava na tela e trocar de pasta', () => {
+  async function openedWith(next: PickedFolder | null) {
+    const first = picked({ [DATA_FILE]: good, [backup]: good });
+    const picks: Array<PickedFolder | null> = [first.p, next];
+    const saved: PickedFolder[] = [];
+    const session = new Session({
+      supported: true,
+      acquireTabLock: async () => true,
+      pickFolder: async () => picks.shift() ?? null,
+      remembered: { load: async () => null, save: async (p) => void saved.push(p) },
+      now: () => new Date(2026, 10, 30, 10, 0, 0),
+    });
+    await session.start();
+    await session.chooseFolder();
+    return { session, folder: first.folder, store: ready(session).store, saved };
+  }
+  const change = (d: ReturnType<typeof emptyData>) => ({ ...d, lastPlannedOn: '2026-12-01' });
+
+  it('arquivo apagado: recarregar e restaurar traz a última mudança', async () => {
+    const { session, folder, store } = await openedWith(null);
+    folder.files.delete(DATA_FILE);
+    store.update(change);
+    await store.flush();
+    await session.reload();
+    await session.restore();
+    expect(ready(session).store.data.lastPlannedOn).toBe('2026-12-01');
+  });
+  it('trocar de pasta grava o pendente e abre a outra', async () => {
+    const other = picked({ [DATA_FILE]: good });
+    const { session, folder, store, saved } = await openedWith(other.p);
+    store.update(change);
+    await session.chooseFolder();
+    expect(folder.files.get(DATA_FILE)).toContain('2026-12-01');
+    expect(ready(session).store).not.toBe(store);
+    expect(saved.at(-1)).toBe(other.p);
+  });
+  it('cancelar a troca mantém tudo como está', async () => {
+    const { session, store } = await openedWith(null);
+    await session.chooseFolder();
+    expect(ready(session).store).toBe(store);
+  });
+  it('não troca de pasta se a mudança pendente não puder ser guardada', async () => {
+    const { session, folder, store } = await openedWith(picked().p);
+    folder.failWith = new DOMException('negado', 'NotAllowedError');
+    store.update(change);
+    await session.chooseFolder();
+    expect(ready(session).store).toBe(store);
+  });
+});

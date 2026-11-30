@@ -49,3 +49,14 @@ describe('leitura dos dados', () => {
     expect(folder.files.size).toBe(2);
   });
 });
+
+describe('cópias guardadas antes de recarregar', () => {
+  it('a mais recente é oferecida mesmo sendo de conflito', async () => {
+    const conflict = 'backups/conflito-20261129-110000.json';
+    expect(await loadData(folderWith({ [older]: good, [newer]: good, [conflict]: good }))).toEqual({ kind: 'missing', backup: conflict });
+  });
+  it('uma cópia de conflito antiga não passa na frente', async () => {
+    const conflict = 'backups/conflito-20261101-110000.json';
+    expect(await loadData(folderWith({ [newer]: good, [conflict]: good }))).toEqual({ kind: 'missing', backup: newer });
+  });
+});

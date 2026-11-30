@@ -25,7 +25,10 @@ function describe(status: Status): { text: string; action?: Action } {
     case 'permission':
       return { text: 'O navegador retirou o acesso à pasta. Suas mudanças ainda estão nesta tela.', action: 'grant' };
     case 'file-missing':
-      return { text: 'O arquivo de dados não está mais na pasta.', action: 'reload' };
+      return {
+        text: 'O arquivo de dados não está mais na pasta. Ao recarregar, a versão desta tela fica guardada em backups e pode ser restaurada.',
+        action: 'reload',
+      };
     case 'invalid':
       return { text: 'Há um dado inválido e nada foi gravado. Recarregue para voltar ao que estava salvo.', action: 'reload' };
     default:

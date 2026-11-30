@@ -6,7 +6,9 @@ import { SaveStatus, type SaveActions } from './SaveStatus';
 const SECTIONS = ['Início', 'Atividades', 'Matérias', 'Progresso', 'Configurações'] as const;
 type Section = (typeof SECTIONS)[number];
 
-export function Shell({ store, folderName, ...actions }: { store: DataStore; folderName: string } & SaveActions) {
+type ShellProps = { store: DataStore; folderName: string; onChooseFolder(): unknown } & SaveActions;
+
+export function Shell({ store, folderName, onChooseFolder, ...actions }: ShellProps) {
   const [section, setSection] = useState<Section>('Início');
   return (
     <div className="shell">
@@ -22,7 +24,12 @@ export function Shell({ store, folderName, ...actions }: { store: DataStore; fol
             </button>
           ))}
         </nav>
-        <p className="folder">Pasta: {folderName}</p>
+        <div className="folder">
+          <p>Pasta: {folderName}</p>
+          <button type="button" className="button secondary" onClick={() => void onChooseFolder()}>
+            Trocar de pasta
+          </button>
+        </div>
       </aside>
       <div className="content">
         <SaveStatus store={store} {...actions} />
