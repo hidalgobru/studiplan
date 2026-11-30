@@ -1,11 +1,18 @@
 :root {
-  --bg: #f6f7fb;
-  --surface: #ffffff;
-  --text: #1f2333;
-  --muted: #5b6176;
-  --border: #dfe2ec;
-  --accent: #4338ca;
-  --accent-soft: #eef0ff;
+  /* Fundos em off-white quente (nada de branco puro). */
+  --bg: #f8f4ec;
+  --surface: #fdfaf4;
+  --text: #28233d;
+  --muted: #625d75;
+  --border: #e7dfd0;
+  /* Roxo: ação principal. Azul: ações secundárias e foco. Laranja: destaque (sempre com texto escuro). */
+  --purple: #5b3cc4;
+  --purple-soft: #ece6fb;
+  --blue: #1f5fc9;
+  --blue-soft: #e5eefc;
+  --orange: #f7a14a;
+  --orange-soft: #fdecd8;
+  --stripe: linear-gradient(90deg, var(--orange), var(--purple), var(--blue));
   --danger: #b42318;
   --danger-soft: #fef0ee;
   font-family: system-ui, 'Segoe UI', sans-serif;
@@ -23,7 +30,7 @@ body {
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--blue);
   outline-offset: 2px;
 }
 
@@ -31,20 +38,32 @@ body {
   font: inherit;
   cursor: pointer;
   padding: 0.5rem 1rem;
-  border: 1px solid var(--accent);
+  border: 1px solid var(--purple);
   border-radius: 8px;
-  background: var(--accent);
-  color: #fff;
+  background: var(--purple);
+  color: var(--surface);
 }
 
 .button.secondary {
+  border-color: var(--blue);
   background: var(--surface);
-  color: var(--accent);
+  color: var(--blue);
+}
+
+.button.secondary:hover:not(:disabled) {
+  background: var(--blue-soft);
+}
+
+.button.new-task {
+  border-color: var(--orange);
+  background: var(--orange);
+  color: var(--text);
+  font-weight: 600;
 }
 
 .button:disabled {
   cursor: not-allowed;
-  opacity: 0.5;
+  opacity: 0.6;
 }
 
 /* Telas de abertura e boas-vindas */
@@ -52,7 +71,7 @@ body {
   max-width: 34rem;
   margin: 10vh auto;
   padding: 2rem;
-  background: var(--surface);
+  background: var(--stripe) top / 100% 6px no-repeat var(--surface);
   border: 1px solid var(--border);
   border-radius: 12px;
 }
@@ -73,13 +92,14 @@ body {
   flex-direction: column;
   gap: 1rem;
   padding: 1.25rem;
-  background: var(--surface);
+  background: var(--stripe) top / 100% 6px no-repeat var(--surface);
   border-right: 1px solid var(--border);
 }
 
 .sidebar h1 {
   margin: 0;
   font-size: 1.25rem;
+  color: var(--purple);
 }
 
 .sidebar nav {
@@ -99,9 +119,13 @@ body {
   color: var(--text);
 }
 
+.sidebar nav button:hover {
+  background: var(--blue-soft);
+}
+
 .sidebar nav button[aria-current='page'] {
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--purple-soft);
+  color: var(--purple);
   font-weight: 600;
 }
 
@@ -114,6 +138,16 @@ body {
 
 .content {
   padding: 1.25rem 2rem;
+}
+
+.content h2::after {
+  content: '';
+  display: block;
+  width: 3rem;
+  height: 4px;
+  margin-top: 0.25rem;
+  border-radius: 2px;
+  background: var(--orange);
 }
 
 .save-status {
@@ -162,6 +196,8 @@ body {
 
 .field input {
   font: inherit;
+  color: var(--text);
+  background: var(--bg);
   width: 100%;
   padding: 0.5rem;
   border: 1px solid var(--border);

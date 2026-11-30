@@ -14,7 +14,7 @@ export function Shell({ store, folderName, onChooseFolder, ...actions }: ShellPr
     <div className="shell">
       <aside className="sidebar">
         <h1>StudiPlan</h1>
-        <button type="button" className="button" disabled title="Chega na próxima versão">
+        <button type="button" className="button new-task" disabled title="Chega na próxima versão">
           + Nova atividade
         </button>
         <nav aria-label="Seções">
