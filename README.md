@@ -4,7 +4,7 @@ Planejamento semanal **realista** para estudantes de graduação.
 
 Ferramentas de tarefas mostram *o que* fazer. O StudiPlan responde também: quanto esforço cada atividade exige, quanto tempo você realmente tem, se a semana está sobrecarregada e como reorganizar quando algo não sai como o planejado.
 
-> **Status:** em desenvolvimento. O motor de planejamento (`packages/planner`) está pronto e testado. A interface web ainda não existe.
+> **Status:** em desenvolvimento. O motor de planejamento está pronto. O app web já abre, guarda os dados numa pasta sua e cadastra o período letivo; as demais telas ainda estão em construção.
 
 ## Princípios
 
@@ -14,7 +14,29 @@ Ferramentas de tarefas mostram *o que* fazer. O StudiPlan responde também: quan
 - **Autonomia:** o planner sugere; você aceita, edita ou recusa.
 - **Privacidade:** tudo roda no seu computador. Sem conta, sem servidor, sem rede.
 
-## O que já funciona: o planner
+## O app
+
+Funciona no **Google Chrome** e no **Microsoft Edge** de computador (Windows primeiro). Firefox, Safari e celular não são suportados.
+
+### Abrir
+
+```bash
+npm install
+npm run dev     # desenvolvimento: abra o endereço mostrado no Chrome ou no Edge
+npm run build   # gera apps/web/dist/index.html, um arquivo único que abre com dois cliques
+```
+
+### Seus dados
+
+Na primeira vez o app pede uma pasta. Use uma pasta local comum, como `Documentos/StudiPlan`; pastas sincronizadas (OneDrive, Google Drive) podem gerar conflitos.
+
+- `studiplan.json`: os dados. Copie a pasta para levar tudo a outro computador.
+- `backups/studiplan-*.json`: o estado encontrado ao abrir e, depois, no máximo uma cópia a cada 10 minutos. Ficam as 20 mais recentes e a última de cada dia por 30 dias.
+- `backups/conflito-*.json` e `backups/corrompido-*.json`: o que o app preservou antes de reler ou substituir o arquivo. Não são apagados sozinhos.
+
+O app não sobrescreve um arquivo alterado por fora: ele avisa e oferece recarregar. Nada é enviado para a internet. A cada nova sessão o navegador pede um clique para liberar a pasta.
+
+## O planner
 
 `packages/planner` é uma biblioteca TypeScript **pura e determinística** (sem I/O, mesma entrada → mesma saída).
 
@@ -51,7 +73,7 @@ Contrato completo dos tipos: [`packages/planner/src/types.ts`](packages/planner/
 
 ## Desenvolvimento
 
-Requer Node.js 20 ou superior.
+Requer Node.js 22.13 ou superior.
 
 ```bash
 npm install
@@ -61,9 +83,23 @@ npm run typecheck
 
 Os testes de propriedade usam semente fixa. Para explorar outros casos: `FC_SEED=123 FC_RUNS=2000 npm test`.
 
+### Conferência manual
+
+O seletor de pasta não pode ser automatizado. Em cada navegador (Chrome e Edge), depois de `npm run build`, abra `apps/web/dist/index.html` com dois cliques:
+
+1. Escolha uma pasta vazia. O arquivo `studiplan.json` deve aparecer nela.
+2. Antes de preencher o período, abra `studiplan.json` no Bloco de Notas, troque `240` por `200` e salve.
+3. Volte ao app, preencha o período e salve. Deve aparecer o aviso de arquivo alterado.
+4. Clique em **Recarregar do arquivo**: o período volta a ser pedido e há um `conflito-*.json` em `backups/`.
+5. Salve o período. Deve aparecer "Salvo" e uma cópia `studiplan-*.json` em `backups/`.
+6. Abra o mesmo arquivo numa segunda aba: ela deve avisar que o app já está aberto.
+7. Feche tudo, reabra e continue com um clique.
+8. Com F12, confira que o console não mostra erros.
+
 ## Estrutura
 
 ```
+apps/web/           interface web (React) e gravação dos dados
 packages/planner/   motor de planejamento (função pura)
 docs/               proposta do produto e planos de implementação
 ```
@@ -71,11 +107,12 @@ docs/               proposta do produto e planos de implementação
 ## Documentação
 
 - [Proposta do produto e arquitetura](docs/proposta-studiplan.md): problema, escopo do MVP, algoritmo, arquitetura e modelo de dados.
-- [Plano do planner](docs/superpowers/plans/2026-11-14-planner.md)
+- [Design da interface](docs/superpowers/specs/2026-11-26-interface-web-design.md)
+- [Planos de implementação](docs/superpowers/plans/)
 
 ## Próximos passos
 
-Interface web (HTML único, dados em pasta local via File System Access API, Chrome/Edge), persistência com backup e empacotamento para distribuição.
+Cadastros (matérias, atividades, compromissos, disponibilidade), tela inicial com dia, semana e mês, progresso e publicação do arquivo único.
 
 ## Licença
 
