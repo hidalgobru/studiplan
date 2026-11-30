@@ -1,10 +1,10 @@
 import { useEffect, useSyncExternalStore } from 'react';
-import type { PeriodInput } from '../domain/period';
 import type { Session } from '../session/session';
 import type { DataStore } from '../storage/dataStore';
-import { PeriodStep } from './PeriodStep';
 import { OpeningScreen } from './screens';
 import { Shell } from './Shell';
+import { useData } from './useData';
+import { Welcome } from './Welcome';
 
 /** Grava ao esconder a aba e avisa antes de fechar com algo ainda não gravado. */
 function useSaveOnLeave(store: DataStore | null) {
@@ -27,27 +27,11 @@ function useSaveOnLeave(store: DataStore | null) {
 
 /** App com os dados carregados: boas-vindas na primeira vez, depois a navegação. */
 function Opened({ session, store, folderName }: { session: Session; store: DataStore; folderName: string }) {
-  const data = useSyncExternalStore(store.subscribe, () => store.data);
-
-  function finishWelcome(period?: PeriodInput) {
-    store.update((d) => ({
-      ...d,
-      periods: period ? [...d.periods, { id: crypto.randomUUID(), ...period }] : d.periods,
-      onboardingCompletedAt: new Date().toISOString(),
-    }));
-  }
-
+  const data = useData(store);
   const chooseFolder = () => session.chooseFolder();
 
   if (data.onboardingCompletedAt === null) {
-    return (
-      <PeriodStep
-        folderName={folderName}
-        onChooseFolder={chooseFolder}
-        onSave={finishWelcome}
-        onSkip={() => finishWelcome()}
-      />
-    );
+    return <Welcome store={store} folderName={folderName} onChooseFolder={chooseFolder} />;
   }
   return (
     <Shell

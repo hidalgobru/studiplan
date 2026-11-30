@@ -7,10 +7,14 @@ import { CourseForm } from './CourseForm';
 import { ConfirmRemove } from './fields';
 import { useData } from './useData';
 
-export function CoursesPage({ store }: { store: DataStore }) {
+export function CoursesPage({ store, onFormOpen }: { store: DataStore; onFormOpen?(open: boolean): void }) {
   const data = useData(store);
   // null = formulário fechado; { id: null } = matéria nova
-  const [editing, setEditing] = useState<{ id: string | null } | null>(null);
+  const [editing, setEditingState] = useState<{ id: string | null } | null>(null);
+  const setEditing = (next: { id: string | null } | null) => {
+    setEditingState(next);
+    onFormOpen?.(next !== null);
+  };
   const courses = activeCourses(data);
 
   if (editing) {

@@ -25,7 +25,7 @@ const fill = (label: string, value: string) => fireEvent.change(screen.getByLabe
 const click = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 
 describe('boas-vindas: período', () => {
-  it('salvar guarda o período e leva à tela principal', async () => {
+  it('salvar guarda o período e segue para as matérias', async () => {
     const store = opened();
     fill('Nome do período', '  2026.2 ');
     fill('Início', '2026-08-03');
@@ -34,8 +34,8 @@ describe('boas-vindas: período', () => {
     expect(store.data.periods).toEqual([
       { id: expect.any(String), name: '2026.2', startDate: '2026-08-03', endDate: '2026-12-18' },
     ]);
-    expect(store.data.onboardingCompletedAt).not.toBeNull();
-    expect(screen.getByRole('navigation')).toBeTruthy();
+    expect(store.data.onboardingCompletedAt).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Suas matérias' })).toBeTruthy();
   });
   it('com erro nada é salvo e a mensagem fica ligada ao campo', async () => {
     const store = opened();
@@ -58,8 +58,8 @@ describe('boas-vindas: período', () => {
     const store = opened();
     await click('Pular');
     expect(store.data.periods).toEqual([]);
-    expect(store.data.onboardingCompletedAt).not.toBeNull();
-    expect(screen.getByRole('navigation')).toBeTruthy();
+    expect(store.data.onboardingCompletedAt).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Suas matérias' })).toBeTruthy();
   });
   it('mostra a pasta e deixa trocar, caso tenha sido a errada', async () => {
     opened();

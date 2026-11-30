@@ -82,10 +82,14 @@ function CommitmentForm(props: { initial: CommitmentInput; onSave(input: Commitm
   );
 }
 
-export function CommitmentSection({ store }: { store: DataStore }) {
+export function CommitmentSection({ store, onFormOpen }: { store: DataStore; onFormOpen?(open: boolean): void }) {
   const data = useData(store);
   // null = formulário fechado; { id: null } = compromisso novo
-  const [editing, setEditing] = useState<{ id: string | null } | null>(null);
+  const [editing, setEditingState] = useState<{ id: string | null } | null>(null);
+  const setEditing = (next: { id: string | null } | null) => {
+    setEditingState(next);
+    onFormOpen?.(next !== null);
+  };
 
   return (
     <>

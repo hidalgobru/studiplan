@@ -348,3 +348,24 @@ legend {
 .content section {
   margin-bottom: 2rem;
 }
+
+.opening.wide {
+  max-width: 46rem;
+  margin-top: 4vh;
+  margin-bottom: 4vh;
+}
+
+.step-actions {
+  justify-content: space-between;
+  margin-top: 1.5rem;
+}
+
+/* A barra lateral acompanha a rolagem em telas largas. */
+@media (min-width: 40.01rem) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+}
