@@ -38,20 +38,18 @@ function StepCard(props: { number: number; title: string; formOpen: boolean; onB
 
 export function Welcome({ store, folderName, onChooseFolder }: WelcomeProps) {
   const data = useData(store);
-  const firstStep = (): Step => (currentPeriod(store.data) ? 'courses' : 'period');
-  // O passo vale para um store: trocar de pasta recomeça de acordo com os dados da nova.
-  const [position, setPosition] = useState(() => ({ store, step: firstStep() }));
+  // Reabrindo no meio, quem já salvou o período continua das matérias.
+  const [step, setStep] = useState<Step>(() => (currentPeriod(store.data) ? 'courses' : 'period'));
   const [formOpen, setFormOpen] = useState(false);
-  if (position.store !== store) setPosition({ store, step: firstStep() });
-  const go = (step: Step) => {
+  const go = (next: Step) => {
     setFormOpen(false);
-    setPosition({ store, step });
+    setStep(next);
   };
 
   const finish = () => store.update((d) => ({ ...d, onboardingCompletedAt: new Date().toISOString() }));
   const period = currentPeriod(data);
 
-  if (position.step === 'period') {
+  if (step === 'period') {
     return (
       <PeriodStep
         folderName={folderName}
@@ -66,7 +64,7 @@ export function Welcome({ store, folderName, onChooseFolder }: WelcomeProps) {
     );
   }
 
-  if (position.step === 'courses') {
+  if (step === 'courses') {
     return (
       <StepCard
         number={3}

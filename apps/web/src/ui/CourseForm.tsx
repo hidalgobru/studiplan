@@ -4,6 +4,7 @@ import type { AppData } from '../data/schema';
 import { formatClock, parseEnd, parseStart, validateTimes } from '../domain/clock';
 import { activeCourses, classTimesOf, COURSE_COLORS, validateCourse, type CourseInput } from '../domain/courses';
 import { TextField, WeekdayPicker } from './fields';
+import { useUnsaved } from './unsaved';
 
 const COLOR_NAMES = ['Roxo', 'Azul', 'Laranja', 'Verde', 'Rosa', 'Oliva']; // mesma ordem de COURSE_COLORS
 
@@ -39,6 +40,10 @@ export function CourseForm({ data, courseId, onSave, onCancel }: CourseFormProps
   );
   const [nameError, setNameError] = useState<string>();
   const [rowErrors, setRowErrors] = useState<Record<number, RowErrors>>({});
+
+  const typed = JSON.stringify([name, professor, color, rows]);
+  const [untouched] = useState(typed);
+  useUnsaved(typed !== untouched);
 
   const change = (key: number, patch: Partial<Row>) => setRows(rows.map((r) => (r.key === key ? { ...r, ...patch } : r)));
   const addRow = () => setRows([...rows, { key: Math.max(-1, ...rows.map((r) => r.key)) + 1, weekdays: [], start: '', end: '' }]);

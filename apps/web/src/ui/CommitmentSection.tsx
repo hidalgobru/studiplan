@@ -8,6 +8,7 @@ import {
 } from '../domain/commitments';
 import type { DataStore } from '../storage/dataStore';
 import { ConfirmRemove, TextField, WeekdayPicker } from './fields';
+import { useUnsaved } from './unsaved';
 import { useData } from './useData';
 
 const toInput = (c: StoredCommitment | undefined): CommitmentInput => ({
@@ -23,6 +24,7 @@ const toInput = (c: StoredCommitment | undefined): CommitmentInput => ({
 function CommitmentForm(props: { initial: CommitmentInput; onSave(input: CommitmentInput): void; onCancel(): void }) {
   const [values, setValues] = useState(props.initial);
   const [errors, setErrors] = useState<CommitmentErrors>({});
+  useUnsaved(JSON.stringify(values) !== JSON.stringify(props.initial));
   const change = (patch: Partial<CommitmentInput>) => setValues({ ...values, ...patch });
 
   function submit(event: FormEvent) {
@@ -115,12 +117,14 @@ export function CommitmentSection({ store, onFormOpen }: { store: DataStore; onF
               <strong>{c.title}</strong>
               <div className="muted">{describeCommitment(c)}</div>
             </div>
-            <div className="actions">
-              <button type="button" className="button secondary" aria-label={`Editar ${c.title}`} onClick={() => setEditing({ id: c.id })}>
-                Editar
-              </button>
-              <ConfirmRemove what={c.title} onConfirm={() => store.update((d) => removeCommitment(d, c.id))} />
-            </div>
+            {!editing && (
+              <div className="actions">
+                <button type="button" className="button secondary" aria-label={`Editar ${c.title}`} onClick={() => setEditing({ id: c.id })}>
+                  Editar
+                </button>
+                <ConfirmRemove what={c.title} onConfirm={() => store.update((d) => removeCommitment(d, c.id))} />
+              </div>
+            )}
           </li>
         ))}
       </ul>

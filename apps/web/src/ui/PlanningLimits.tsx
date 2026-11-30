@@ -3,6 +3,7 @@ import { useState, type FormEvent } from 'react';
 import type { AppData } from '../data/schema';
 import type { DataStore } from '../storage/dataStore';
 import { TextField } from './fields';
+import { useUnsaved } from './unsaved';
 import { useData } from './useData';
 
 type Settings = AppData['settings'];
@@ -31,6 +32,8 @@ export function PlanningLimits({ store }: { store: DataStore }) {
   const { settings } = useData(store);
   const [values, setValues] = useState(() => Object.fromEntries(LIMITS.map((l) => [l.key, show(l, settings)])));
   const [errors, setErrors] = useState<Record<string, string>>({});
+
+  useUnsaved(LIMITS.some((l) => !values[l.key]!.trim() || Number(values[l.key]) !== Number(show(l, settings))));
 
   function submit(event: FormEvent) {
     event.preventDefault();

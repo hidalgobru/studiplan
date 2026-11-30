@@ -2,6 +2,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { validatePeriod, type PeriodErrors, type PeriodInput } from '../domain/period';
 import { TextField } from './fields';
+import { useUnsaved } from './unsaved';
 
 const FIELDS: Array<{ key: keyof PeriodInput; label: string; type: string; placeholder?: string }> = [
   { key: 'name', label: 'Nome do período', type: 'text', placeholder: 'Ex.: 2026.2' },
@@ -20,6 +21,8 @@ interface PeriodFormProps {
 export function PeriodForm({ initial, submitLabel, onSubmit, children }: PeriodFormProps) {
   const [values, setValues] = useState<PeriodInput>(initial ?? { name: '', startDate: '', endDate: '' });
   const [errors, setErrors] = useState<PeriodErrors>({});
+
+  useUnsaved(FIELDS.some(({ key }) => values[key].trim() !== (initial?.[key] ?? '')));
 
   function submit(event: FormEvent) {
     event.preventDefault();

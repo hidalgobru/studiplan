@@ -45,10 +45,10 @@ describe('grade de disponibilidade', () => {
   it('arrastar pinta o trecho; depois de soltar fora, passar o mouse não pinta', () => {
     const store = setup();
     fireEvent.pointerDown(monday('08:00', '08:30'));
-    fireEvent.pointerEnter(monday('08:30', '09:00'));
-    fireEvent.pointerEnter(monday('09:00', '09:30'));
+    fireEvent.pointerEnter(monday('08:30', '09:00'), { buttons: 1 });
+    fireEvent.pointerEnter(monday('09:00', '09:30'), { buttons: 1 });
     fireEvent.pointerUp(window);
-    fireEvent.pointerEnter(monday('09:30', '10:00'));
+    fireEvent.pointerEnter(monday('09:30', '10:00'), { buttons: 1 });
     expect(store.data.availabilityRules).toEqual([{ weekday: 1, start: 480, end: 570 }]);
   });
   it('horário ocupado fica desabilitado e arrastar por cima não o altera', () => {
@@ -56,8 +56,8 @@ describe('grade de disponibilidade', () => {
     const busy = cell('segunda, 08:30 às 09:00, ocupado');
     expect(busy.disabled).toBe(true);
     fireEvent.pointerDown(monday('08:00', '08:30'));
-    fireEvent.pointerEnter(busy);
-    fireEvent.pointerEnter(monday('09:00', '09:30'));
+    fireEvent.pointerEnter(busy, { buttons: 1 });
+    fireEvent.pointerEnter(monday('09:00', '09:30'), { buttons: 1 });
     fireEvent.pointerUp(window);
     expect(store.data.availabilityRules).toEqual([
       { weekday: 1, start: 480, end: 510 },

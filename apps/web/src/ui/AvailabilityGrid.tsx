@@ -40,9 +40,11 @@ export function AvailabilityGrid({ data, today, onPaint }: GridProps) {
     const stop = () => (painting.current = null);
     window.addEventListener('pointerup', stop);
     window.addEventListener('pointercancel', stop);
+    window.addEventListener('blur', stop);
     return () => {
       window.removeEventListener('pointerup', stop);
       window.removeEventListener('pointercancel', stop);
+      window.removeEventListener('blur', stop);
     };
   }, []);
 
@@ -58,8 +60,13 @@ export function AvailabilityGrid({ data, today, onPaint }: GridProps) {
     onPaint(WEEK_ORDER[column]!, { start: times[row]!, end: times[row]! + STEP }, value);
 
   // Só uma célula fica no caminho do Tab; as setas andam entre elas.
-  const row = Math.min(focus.row, times.length - 1);
-  const column = focus.column;
+  let row = Math.min(focus.row, times.length - 1);
+  let column = focus.column;
+  if (isBusy(row, column)) {
+    // célula ocupada não recebe foco: usa a primeira livre, para a grade não sumir do teclado
+    const free = WEEK_ORDER.flatMap((_, c) => times.map((_, r) => ({ r, c }))).find(({ r, c }) => !isBusy(r, c));
+    if (free) ({ r: row, c: column } = free);
+  }
 
   function move(event: KeyboardEvent, fromRow: number, fromColumn: number) {
     const arrow = ARROWS[event.key];
@@ -122,7 +129,9 @@ export function AvailabilityGrid({ data, today, onPaint }: GridProps) {
                     painting.current = !isFree(r, c);
                     paint(r, c, painting.current);
                   }}
-                  onPointerEnter={() => {
+                  onPointerEnter={(e) => {
+                    // Se o botão foi solto sem a página saber, passar por cima não pode pintar.
+                    if ((e.buttons & 1) === 0) painting.current = null;
                     if (painting.current !== null && !occupied) paint(r, c, painting.current);
                   }}
                   // Cliques do mouse já foram tratados no pointerdown; detail 0 = teclado.

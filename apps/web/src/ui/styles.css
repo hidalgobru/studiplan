@@ -369,3 +369,12 @@ legend {
     overflow-y: auto;
   }
 }
+
+.unsaved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  border-color: var(--orange);
+  background: var(--orange-soft);
+}
