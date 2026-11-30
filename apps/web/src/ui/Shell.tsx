@@ -1,6 +1,7 @@
 // Moldura do app aberto: barra lateral, estado de gravação e a página da seção escolhida.
 import { useState } from 'react';
 import type { DataStore } from '../storage/dataStore';
+import { CoursesPage } from './CoursesPage';
 import { SaveStatus, type SaveActions } from './SaveStatus';
 
 const SECTIONS = ['Início', 'Atividades', 'Matérias', 'Progresso', 'Configurações'] as const;
@@ -35,7 +36,7 @@ export function Shell({ store, folderName, onChooseFolder, ...actions }: ShellPr
         <SaveStatus store={store} {...actions} />
         <main>
           <h2>{section}</h2>
-          <p>Em construção.</p>
+          {section === 'Matérias' ? <CoursesPage store={store} /> : <p>Em construção.</p>}
         </main>
       </div>
     </div>
