@@ -99,6 +99,29 @@ export function placeBlocks(
     const passes = soft ? [softClipOf, (date: DateStr) => clipOf.get(date)!] : [(date: DateStr) => clipOf.get(date)!];
     const mark = (b: PlannedBlock): PlannedBlock => markMargin(b, !overdue && isWithinMargin(b, task));
 
+    /** Dia de menor ocupação (e, nele, a primeira lacuna) que comporta o tamanho, respeitando o limite. */
+    const findBest = (size: Minutes, clipFor: (date: DateStr) => Minutes) => {
+      let best: { day: DayState; gap: TimeWindow; ratio: number } | null = null;
+      for (const d of candidates) {
+        const clip = clipFor(d.date);
+        if (d.net - d.used < size) continue;
+        if ((d.counts.get(task.id) ?? 0) >= settings.maxBlocksPerTaskPerDay) continue;
+        const gap = d.free.find((w) => Math.min(w.end, clip) - w.start >= size);
+        if (!gap) continue;
+        const ratio = d.net === 0 ? 1 : d.used / d.net;
+        if (best === null || ratio < best.ratio - 1e-9) best = { day: d, gap, ratio };
+      }
+      return best;
+    };
+    const place = (size: Minutes, best: NonNullable<ReturnType<typeof findBest>>): void => {
+      const { day, gap, ratio } = best;
+      added.push(mark({
+        taskId: task.id, date: day.date, start: gap.start, end: gap.start + size,
+        explanation: explain(task, day.date, ratio, overdue),
+      }));
+      occupy(day, task.id, gap.start, gap.start + size);
+    };
+
     // 1) reivindica blocos anteriores ainda válidos, sem passar do que a alocação permite
     let claimed = 0;
     for (const b of previous.filter((p) => p.taskId === task.id).sort(compareBlocks)) {
@@ -123,27 +146,13 @@ export function placeBlocks(
     const queue = schedulable - claimed > 0 ? splitSizes(schedulable - claimed, task, g) : [];
     while (queue.length > 0) {
       const size = queue.shift()!;
-      let best: { day: DayState; gap: TimeWindow; ratio: number } | null = null;
+      let best: ReturnType<typeof findBest> = null;
       for (const clipFor of passes) {
-        for (const d of candidates) {
-          const clip = clipFor(d.date);
-          if (d.net - d.used < size) continue;
-          if ((d.counts.get(task.id) ?? 0) >= settings.maxBlocksPerTaskPerDay) continue;
-          const gap = d.free.find((w) => Math.min(w.end, clip) - w.start >= size);
-          if (!gap) continue;
-          const ratio = d.net === 0 ? 1 : d.used / d.net;
-          if (best === null || ratio < best.ratio - 1e-9) best = { day: d, gap, ratio };
-        }
+        best = findBest(size, clipFor);
         if (best) break;
       }
-
       if (best) {
-        const { day, gap, ratio } = best;
-        added.push(mark({
-          taskId: task.id, date: day.date, start: gap.start, end: gap.start + size,
-          explanation: explain(task, day.date, ratio, overdue),
-        }));
-        occupy(day, task.id, gap.start, gap.start + size);
+        place(size, best);
         continue;
       }
 

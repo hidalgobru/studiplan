@@ -1,4 +1,4 @@
-import { addDays } from './time';
+import { addDays, isValidDate } from './time';
 import type { Block, DateStr, Minutes, PlanTask, PlannedBlock } from './types';
 
 /** Maior folga aceita (um ano). */
@@ -8,13 +8,15 @@ export const MARGIN_NOTE = ' Ficou sem a folga de segurança antes do prazo.';
 
 /** Prazo recuado pela folga. `minute` do resultado fica em (0, 1440]. */
 export function shiftDeadline(date: DateStr, minute: Minutes, marginMinutes: Minutes): { date: DateStr; minute: Minutes } {
-  const total = minute - marginMinutes;
+  if (!isValidDate(date) || !Number.isFinite(minute) || !Number.isFinite(marginMinutes)) return { date, minute };
+  const total = minute - Math.min(marginMinutes, MAX_MARGIN);
   const daysBack = total <= 0 ? Math.floor(-total / 1440) + 1 : 0;
   return { date: daysBack ? addDays(date, -daysBack) : date, minute: total + daysBack * 1440 };
 }
 
 /** O bloco termina depois do prazo com folga? (Não considera atraso: quem chama decide.) */
 export function isWithinMargin(block: Block, task: PlanTask): boolean {
+  if (!block || !task || !isValidDate(task.dueDate)) return false;
   const margin = task.marginMinutes ?? 0;
   if (margin <= 0) return false;
   const soft = shiftDeadline(task.dueDate, task.dueMinute, margin);

@@ -326,6 +326,24 @@ describe('propriedades: folga, realocação e disponibilidade', () => {
     );
   });
 
+  it('sem déficit, o próximo plano mantém o bloco que acabou de ser realocado', () => {
+    fc.assert(
+      fc.property(inputArb, fc.nat(), (i, k) => {
+        const semFolga = { ...i, locked: [], tasks: i.tasks.map((t) => ({ ...t, marginMinutes: 0 })) };
+        const r1 = plan(semFolga);
+        fc.pre(r1.deficits.length === 0 && r1.blocks.length > 0);
+        const index = k % r1.blocks.length;
+        const others = r1.blocks.filter((_, n) => n !== index);
+        const r = relocateBlocks({ input: semFolga, move: [r1.blocks[index]!], others });
+        for (const m of r.moved) {
+          const next = plan({ ...semFolga, previous: [...others, m.to] });
+          expect(next.blocks.some((b) => b.taskId === m.to.taskId && b.date === m.to.date && b.start === m.to.start && b.end === m.to.end)).toBe(true);
+        }
+      }),
+      RUNS,
+    );
+  });
+
   it('expandAvailability nunca lança e devolve janelas ordenadas, sem sobreposição, em 0–1440', () => {
     const num = fc.oneof(fc.integer({ min: -200, max: 1600 }), fc.constant(Number.NaN));
     const date = fc.integer({ min: -2, max: 10 }).map((n) => addDays(TODAY, n));

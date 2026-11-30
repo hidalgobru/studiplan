@@ -61,10 +61,11 @@ export function commitmentsOn(date: DateStr, commitments: Commitment[]): Commitm
   return list(commitments)
     .filter((c) => {
       if (toWindow(c.start, c.end) === null) return false;
-      if (c.weekdays === undefined) return c.date === date;
-      if (!Array.isArray(c.weekdays) || !c.weekdays.includes(weekday)) return false;
-      if (c.from !== undefined && compareDates(date, c.from) < 0) return false;
-      return c.until === undefined || compareDates(date, c.until) <= 0;
+      // Só é semanal com uma lista de dias não vazia; senão vale a data. Limites vazios/inválidos são ignorados.
+      if (!Array.isArray(c.weekdays) || c.weekdays.length === 0) return c.date === date;
+      if (!c.weekdays.includes(weekday)) return false;
+      if (isValidDate(c.from) && compareDates(date, c.from) < 0) return false;
+      return !isValidDate(c.until) || compareDates(date, c.until) <= 0;
     })
     .sort((a, b) => a.start - b.start || String(a.id).localeCompare(String(b.id)));
 }
@@ -89,7 +90,8 @@ export function expandAvailability(input: ExpandInput): DayAvailability[] {
     ]);
     const blocked = today
       .filter((e) => e.kind === 'blocked')
-      .map((e) => (e.start === undefined && e.end === undefined ? { start: 0, end: 1440 } : toWindow(e.start, e.end)))
+      // sem um dos horários (ausente ou null): bloqueia o dia inteiro
+      .map((e) => (Number.isFinite(e.start) && Number.isFinite(e.end) ? toWindow(e.start, e.end) : { start: 0, end: 1440 }))
       .filter((w): w is TimeWindow => w !== null);
     const busy = [...blocked, ...windowsOf(commitmentsOn(date, input.commitments))];
     return { date, windows: subtractWindows(free, busy) };
