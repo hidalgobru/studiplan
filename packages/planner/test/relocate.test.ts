@@ -58,3 +58,17 @@ describe('relocateBlocks', () => {
     expect(relocateBlocks({ input: null as never, move: [blk(mon)], others: [] }).failed).toHaveLength(1);
   });
 });
+
+describe('regressão: quem não consegue sair continua ocupando o lugar', () => {
+  it('nenhum destino se sobrepõe a um bloco que ficou em failed', () => {
+    const input = {"today":"2026-11-16","nowMinute":0,"days":[{"date":"2026-11-16","windows":[{"start":0,"end":120}]}],"tasks":[{"id":"t0","title":"Atividade t0","dueDate":"2026-11-16","dueMinute":1440,"priority":1,"remainingMinutes":15,"minBlock":15,"maxBlock":60,"marginMinutes":0},{"id":"t1","title":"Atividade t1","dueDate":"2026-11-16","dueMinute":1440,"priority":1,"remainingMinutes":46,"minBlock":15,"maxBlock":60,"marginMinutes":0}],"locked":[],"settings":{"dailyCapMinutes":90,"bufferRatio":0,"maxBlocksPerTaskPerDay":1,"granularity":30}} as unknown as PlanInput;
+    const move = [
+      { taskId: 't1', date: mon, start: 0, end: 46 },
+      { taskId: 't0', date: mon, start: 46, end: 61 },
+    ];
+    const r = relocateBlocks({ input, move, others: [] });
+    for (const m of r.moved)
+      for (const f of r.failed) expect(m.to.date === f.date && m.to.start < f.end && f.start < m.to.end).toBe(false);
+    expect(r.moved.length + r.failed.length).toBe(2);
+  });
+});

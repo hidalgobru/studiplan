@@ -41,6 +41,12 @@ resultado.summary;      // ex.: "Faltam 3 h para cumprir os prazos. ..."
 
 Para replanejar, passe `previous: resultado.blocks`: o resultado traz `diff` (`kept`, `added`, `removed`) e preserva o que ainda é válido.
 
+Outras funções públicas:
+
+- `expandAvailability`: transforma a grade semanal, os compromissos e os dias atípicos nas janelas livres de cada dia (a entrada `days` do `plan`).
+- `marginMinutes` (na atividade): folga preferida antes do prazo; blocos que caem nela vêm marcados com `noMargin`. Nunca gera déficit.
+- `relocateBlocks`: leva blocos para o próximo horário livre antes do prazo; o que não couber volta em `failed`.
+
 Contrato completo dos tipos: [`packages/planner/src/types.ts`](packages/planner/src/types.ts).
 
 ## Desenvolvimento

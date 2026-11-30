@@ -2,7 +2,10 @@ import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { buildCapacity, isOverdue } from '../src/capacity';
 import { normalizeInput } from '../src/normalize';
+import { expandAvailability } from '../src/availability';
+import { isWithinMargin } from '../src/deadline';
 import { plan } from '../src/plan';
+import { relocateBlocks } from '../src/relocate';
 import { addDays } from '../src/time';
 import { DEFAULT_SETTINGS, type Block, type PlanInput, type PlanTask, type TimeWindow } from '../src/types';
 
@@ -31,6 +34,7 @@ const taskArb = (id: string): fc.Arbitrary<PlanTask> =>
     remainingMinutes: fc.integer({ min: 15, max: 600 }),
     minBlock: fc.integer({ min: 15, max: 60 }),
     maxBlock: fc.integer({ min: 60, max: 180 }),
+    marginMinutes: fc.constantFrom(0, 1440, 2880),
     notBefore: fc.option(fc.integer({ min: 0, max: 8 }).map((n) => addDays(TODAY, n)), { nil: undefined }),
   });
 
@@ -270,5 +274,87 @@ describe('propriedades do planner', () => {
     const t0 = performance.now();
     plan(input);
     expect(performance.now() - t0).toBeLessThan(3000);
+  });
+});
+
+describe('propriedades: folga, realocação e disponibilidade', () => {
+  const ctxOf = (i: PlanInput) => ({ today: i.today, nowMinute: i.nowMinute, granularity: 15 });
+  const total = (r: ReturnType<typeof plan>) => r.deficits.reduce((s, d) => s + d.missingMinutes, 0);
+
+  it('a folga nunca aumenta o déficit', () => {
+    fc.assert(
+      fc.property(inputArb, (i) => {
+        const semFolga = { ...i, tasks: i.tasks.map((t) => ({ ...t, marginMinutes: 0 })) };
+        expect(total(plan(i))).toBeLessThanOrEqual(total(plan(semFolga)));
+      }),
+      RUNS,
+    );
+  });
+
+  it('um bloco é "sem folga" se e somente se cai na folga de atividade não atrasada', () => {
+    fc.assert(
+      fc.property(inputArb, (i) => {
+        for (const b of plan(i).blocks) {
+          const t = i.tasks.find((x) => x.id === b.taskId)!;
+          expect(b.noMargin === true).toBe(!isOverdue(t, ctxOf(i)) && isWithinMargin(b, t));
+        }
+      }),
+      RUNS,
+    );
+  });
+
+  it('realocar: destinos não se sobrepõem, cabem na disponibilidade e no prazo, e nada se perde', () => {
+    fc.assert(
+      fc.property(inputArb, (i) => {
+        const blocks = plan(i).blocks;
+        const first = blocks[0]?.date;
+        const move = blocks.filter((b) => b.date === first);
+        const others = blocks.filter((b) => b.date !== first);
+        const r = relocateBlocks({ input: i, move, others });
+        expect(r.moved.length + r.failed.length).toBe(move.length);
+        const n = norm(i);
+        const destinations = r.moved.map((m) => m.to);
+        noOverlap([...destinations, ...others, ...r.failed]);
+        for (const to of destinations) {
+          expect(n.days.find((d) => d.date === to.date)!.windows.some((w) => w.start <= to.start && to.end <= w.end)).toBe(true);
+          expect(n.locked.some((l) => l.date === to.date && overlaps(l, to))).toBe(false);
+          const t = i.tasks.find((x) => x.id === to.taskId)!;
+          if (!isOverdue(t, ctxOf(i))) expect(to.date < t.dueDate || (to.date === t.dueDate && to.end <= t.dueMinute)).toBe(true);
+        }
+      }),
+      RUNS,
+    );
+  });
+
+  it('expandAvailability nunca lança e devolve janelas ordenadas, sem sobreposição, em 0–1440', () => {
+    const num = fc.oneof(fc.integer({ min: -200, max: 1600 }), fc.constant(Number.NaN));
+    const date = fc.integer({ min: -2, max: 10 }).map((n) => addDays(TODAY, n));
+    const weekday = fc.integer({ min: 0, max: 6 });
+    const rule = fc.record({ weekday, start: num, end: num });
+    const commitment = fc.record(
+      {
+        id: fc.string(), title: fc.string(), kind: fc.constantFrom('class' as const, 'other' as const), start: num, end: num,
+        weekdays: fc.array(weekday, { maxLength: 3 }), date, from: date, until: date,
+      },
+      { requiredKeys: ['id', 'title', 'kind', 'start', 'end'] },
+    );
+    const exception = fc.record(
+      { date, kind: fc.constantFrom('blocked' as const, 'extra' as const), start: num, end: num },
+      { requiredKeys: ['date', 'kind'] },
+    );
+    fc.assert(
+      fc.property(fc.array(rule, { maxLength: 8 }), fc.array(commitment, { maxLength: 5 }), fc.array(exception, { maxLength: 5 }), (rules, commitments, exceptions) => {
+        const out = expandAvailability({ from: TODAY, days: 8, rules, commitments, exceptions });
+        expect(out).toHaveLength(8);
+        for (const d of out)
+          d.windows.forEach((w, k) => {
+            expect(w.start >= 0 && w.end <= 1440 && w.start < w.end).toBe(true);
+            if (k > 0) expect(w.start).toBeGreaterThanOrEqual(d.windows[k - 1]!.end);
+          });
+      }),
+      RUNS,
+    );
+    fc.assert(fc.property(fc.anything(), (x) => { expect(() => expandAvailability(x as never)).not.toThrow(); }), RUNS);
+    fc.assert(fc.property(fc.anything(), (x) => { expect(() => relocateBlocks(x as never)).not.toThrow(); }), RUNS);
   });
 });

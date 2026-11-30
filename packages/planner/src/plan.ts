@@ -76,7 +76,15 @@ function planNormalized(raw: PlanInput): PlanResult {
   // Alocação por prazo sobre o problema COMPLETO; os blocos do plano anterior são reivindicados na colocação.
   const ordered = orderTasks(tasks, capacity, ctx);
   const allocations = allocateByDeadline(ordered, capacity, ctx);
-  const placed = placeBlocks(allocations, capacity, input.settings, ctx, input.previous ?? []);
+  // A folga é preferência e nunca pode custar déficit: se preferi-la deixar mais minutos sem encaixe
+  // (fragmentação, limite por dia), vale o resultado sem a preferência (os blocos continuam marcados).
+  const place = (preferMargin: boolean) => placeBlocks(allocations, capacity, input.settings, ctx, input.previous ?? [], preferMargin);
+  const lost = (p: ReturnType<typeof place>) => [...p.unplaced.values()].reduce((s, m) => s + m, 0);
+  let placed = place(true);
+  if (lost(placed) > 0 && tasks.some((t) => (t.marginMinutes ?? 0) > 0)) {
+    const plain = place(false);
+    if (lost(plain) < lost(placed)) placed = plain;
+  }
 
   const deficits: Deficit[] = [];
   for (const a of allocations) {

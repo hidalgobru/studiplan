@@ -74,17 +74,32 @@ export function relocateBlocks(args: RelocateInput): RelocateResult {
     const input = { ...normalized.input, previous: undefined };
     const tasks = new Map(validateInput(input).tasks.map((t) => [t.id, t]));
     const move = normalizeBlocks(args.move, 'move', []).sort(compareBlocks);
-    const taken = normalizeBlocks(args.others, 'others', []);
+    const others = normalizeBlocks(args.others, 'others', []);
 
-    const result: RelocateResult = { moved: [], failed: [] };
-    for (const from of move) {
-      const task = tasks.get(from.taskId);
-      const to = task ? findSlot(input, task, from, taken) : null;
-      if (to) result.moved.push({ from, to });
-      else result.failed.push(from);
-      taken.push(to ?? from); // quem não se moveu continua ocupando o próprio horário
+    // Quem não consegue sair continua ocupando o próprio horário: quando um bloco falha, refaz tudo
+    // tratando o lugar dele como ocupado desde o início (o conjunto só cresce, então termina).
+    const stuck = new Set<Block>();
+    for (;;) {
+      const taken: Block[] = [...others, ...stuck];
+      const result: RelocateResult = { moved: [], failed: [] };
+      let newlyStuck = false;
+      for (const from of move) {
+        const task = tasks.get(from.taskId);
+        const to = task && !stuck.has(from) ? findSlot(input, task, from, taken) : null;
+        if (to) {
+          result.moved.push({ from, to });
+          taken.push(to);
+          continue;
+        }
+        result.failed.push(from);
+        if (!stuck.has(from)) {
+          stuck.add(from);
+          newlyStuck = true;
+          break;
+        }
+      }
+      if (!newlyStuck) return result;
     }
-    return result;
   } catch {
     return { moved: [], failed: requested };
   }

@@ -65,3 +65,12 @@ describe('folga de segurança antes da entrega', () => {
     expect(plan(base({ days, tasks: [withMargin({ marginMinutes: Number.NaN })] })).noMargin).toEqual([]);
   });
 });
+
+describe('regressão: a folga é preferência e nunca aumenta o déficit', () => {
+  it('contraexemplo do fast-check: preferir dias mais cedo não pode deixar outra atividade sem espaço', () => {
+    const input = {"today":"2026-11-16","nowMinute":0,"days":[{"date":"2026-11-16","windows":[{"start":0,"end":120}]},{"date":"2026-11-17","windows":[{"start":0,"end":150}]}],"tasks":[{"id":"t0","title":"Atividade t0","dueDate":"2026-11-16","dueMinute":480,"priority":1,"remainingMinutes":15,"minBlock":15,"maxBlock":60,"marginMinutes":0},{"id":"t1","title":"Atividade t1","dueDate":"2026-11-18","dueMinute":1440,"priority":1,"remainingMinutes":24,"minBlock":15,"maxBlock":60,"marginMinutes":0},{"id":"t2","title":"Atividade t2","dueDate":"2026-11-16","dueMinute":480,"priority":1,"remainingMinutes":15,"minBlock":15,"maxBlock":60,"marginMinutes":0},{"id":"t3","title":"Atividade t3","dueDate":"2026-11-16","dueMinute":480,"priority":1,"remainingMinutes":15,"minBlock":15,"maxBlock":60,"marginMinutes":0},{"id":"t4","title":"Atividade t4","dueDate":"2026-11-18","dueMinute":1440,"priority":1,"remainingMinutes":24,"minBlock":15,"maxBlock":60,"marginMinutes":0},{"id":"t5","title":"Atividade t5","dueDate":"2026-11-18","dueMinute":480,"priority":1,"remainingMinutes":15,"minBlock":15,"maxBlock":60,"marginMinutes":2880},{"id":"t6","title":"Atividade t6","dueDate":"2026-11-16","dueMinute":1440,"priority":1,"remainingMinutes":15,"minBlock":15,"maxBlock":60,"marginMinutes":0},{"id":"t7","title":"Atividade t7","dueDate":"2026-11-15","dueMinute":1440,"priority":1,"remainingMinutes":133,"minBlock":15,"maxBlock":60,"marginMinutes":0},{"id":"t8","title":"Atividade t8","dueDate":"2026-11-16","dueMinute":480,"priority":1,"remainingMinutes":15,"minBlock":15,"maxBlock":60,"marginMinutes":0}],"locked":[],"settings":{"dailyCapMinutes":120,"bufferRatio":0.1,"maxBlocksPerTaskPerDay":2,"granularity":30}} as unknown as Parameters<typeof plan>[0];
+    const total = (r: ReturnType<typeof plan>) => r.deficits.reduce((s, d) => s + d.missingMinutes, 0);
+    const semFolga = { ...input, tasks: input.tasks.map((t) => ({ ...t, marginMinutes: 0 })) };
+    expect(total(plan(input))).toBeLessThanOrEqual(total(plan(semFolga)));
+  });
+});

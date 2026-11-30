@@ -72,6 +72,7 @@ export function placeBlocks(
   settings: PlannerSettings,
   ctx: PlanContext,
   previous: Block[] = [],
+  preferMargin = true,
 ): Placement {
   const g = settings.granularity;
   const now = ctx.nowMinute ?? 0;
@@ -90,7 +91,7 @@ export function placeBlocks(
     const candidates = window.map((w) => days.get(w.day.date)!);
 
     // Folga: primeiro tenta até o prazo recuado; só se não couber, até o prazo real.
-    const soft = !overdue && (task.marginMinutes ?? 0) > 0 ? shiftDeadline(task.dueDate, task.dueMinute, task.marginMinutes!) : null;
+    const soft = preferMargin && !overdue && (task.marginMinutes ?? 0) > 0 ? shiftDeadline(task.dueDate, task.dueMinute, task.marginMinutes!) : null;
     const softClipOf = (date: DateStr): Minutes => {
       if (!soft || date < soft.date) return clipOf.get(date)!;
       return date === soft.date ? Math.min(clipOf.get(date)!, soft.minute) : 0;
