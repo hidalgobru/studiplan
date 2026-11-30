@@ -87,6 +87,16 @@ export function CourseForm({ data, courseId, onSave, onCancel }: CourseFormProps
       {rows.map((row, i) => (
         <fieldset key={row.key} className="slot">
           <legend>Horário {i + 1}</legend>
+          {/* Remover não pede confirmação: nada é gravado até "Salvar matéria", e "Cancelar" traz de volta. */}
+          <button
+            type="button"
+            className="remove-slot"
+            aria-label={`Remover horário ${i + 1}`}
+            title="Remover este horário"
+            onClick={() => setRows(rows.filter((r) => r.key !== row.key))}
+          >
+            ×
+          </button>
           <WeekdayPicker
             value={row.weekdays}
             error={rowErrors[row.key]?.weekdays}
@@ -108,9 +118,6 @@ export function CourseForm({ data, courseId, onSave, onCancel }: CourseFormProps
               onChange={(e) => change(row.key, { end: e.target.value })}
             />
           </div>
-          <button type="button" className="button secondary" onClick={() => setRows(rows.filter((r) => r.key !== row.key))}>
-            Remover horário {i + 1}
-          </button>
         </fieldset>
       ))}
 

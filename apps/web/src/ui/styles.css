@@ -378,3 +378,28 @@ legend {
   border-color: var(--orange);
   background: var(--orange-soft);
 }
+
+/* × no canto do horário de aula */
+.slot {
+  position: relative;
+}
+
+.remove-slot {
+  position: absolute;
+  top: 0;
+  right: 0.5rem;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.remove-slot:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}

@@ -62,6 +62,19 @@ describe('matérias', () => {
     await click('Remover horário 1');
     expect(screen.queryByRole('group', { name: 'Horário 1' })).toBeNull();
   });
+  it('cada horário tem um × que remove só ele', async () => {
+    render(<CoursesPage store={memoryStore()} />);
+    await click('+ Nova matéria');
+    await click('Adicionar horário');
+    await click('Adicionar horário');
+    fireEvent.change(within(screen.getByRole('group', { name: 'Horário 2' })).getByLabelText('Início'), { target: { value: '21:00' } });
+    const remove = screen.getByRole('button', { name: 'Remover horário 1' });
+    expect(remove.textContent).toBe('×');
+    expect(remove.getAttribute('type')).toBe('button');
+    await userEvent.click(remove);
+    expect(screen.queryByRole('group', { name: 'Horário 2' })).toBeNull();
+    expect(slot().getByLabelText<HTMLInputElement>('Início').value).toBe('21:00');
+  });
   it('editar vem preenchido, e cancelar não muda nada', async () => {
     const store = memoryStore();
     render(<CoursesPage store={store} />);
