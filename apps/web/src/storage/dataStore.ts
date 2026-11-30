@@ -21,6 +21,9 @@ function failureOf(error: unknown): Failure {
 }
 
 export class DataStore {
+  private static count = 0;
+  /** Muda a cada recarga ou troca de pasta: serve de "key" para as telas recomeçarem. */
+  readonly id = ++DataStore.count;
   private readonly folder: Folder;
   private readonly now: () => Date;
   private readonly debounceMs: number;

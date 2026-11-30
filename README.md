@@ -4,7 +4,7 @@ Planejamento semanal **realista** para estudantes de graduação.
 
 Ferramentas de tarefas mostram *o que* fazer. O StudiPlan responde também: quanto esforço cada atividade exige, quanto tempo você realmente tem, se a semana está sobrecarregada e como reorganizar quando algo não sai como o planejado.
 
-> **Status:** em desenvolvimento. O motor de planejamento está pronto. O app web já abre, guarda os dados numa pasta sua e cadastra o período letivo; as demais telas ainda estão em construção.
+> **Status:** em desenvolvimento. O motor de planejamento está pronto. O app web já guarda os dados numa pasta sua e cadastra período, matérias, horários de aula, compromissos e horários livres para estudar. Atividades, calendário e progresso ainda estão em construção.
 
 ## Princípios
 
@@ -91,7 +91,7 @@ O seletor de pasta não pode ser automatizado. Em cada navegador (Chrome e Edge)
 2. Antes de preencher o período, abra `studiplan.json` no Bloco de Notas, troque `240` por `200` e salve.
 3. Volte ao app, preencha o período e salve. Deve aparecer o aviso de arquivo alterado.
 4. Clique em **Recarregar do arquivo**: o período volta a ser pedido e há um `conflito-*.json` em `backups/`.
-5. Salve o período. Deve aparecer "Salvo" e uma cópia `studiplan-*.json` em `backups/`.
+5. Salve o período, pule os passos seguintes se quiser. Deve aparecer "Salvo" e uma cópia `studiplan-*.json` em `backups/`.
 6. Abra o mesmo arquivo numa segunda aba: ela deve avisar que o app já está aberto.
 7. Feche tudo, reabra e continue com um clique.
 8. Com F12, confira que o console não mostra erros.
@@ -112,7 +112,7 @@ docs/               proposta do produto e planos de implementação
 
 ## Próximos passos
 
-Cadastros (matérias, atividades, compromissos, disponibilidade), tela inicial com dia, semana e mês, progresso e publicação do arquivo único.
+Atividades com planejamento automático, materiais de estudo, exportar e importar, tela inicial com dia, semana e mês, progresso e publicação do arquivo único.
 
 ## Licença
 

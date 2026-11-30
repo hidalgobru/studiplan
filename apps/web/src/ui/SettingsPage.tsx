@@ -1,0 +1,55 @@
+import { setFree } from '../domain/availability';
+import { todayOf } from '../domain/clock';
+import { currentPeriod, savePeriod } from '../domain/period';
+import type { DataStore } from '../storage/dataStore';
+import { AvailabilityGrid } from './AvailabilityGrid';
+import { CommitmentSection } from './CommitmentSection';
+import { PeriodForm } from './PeriodForm';
+import { PlanningLimits } from './PlanningLimits';
+import { useData } from './useData';
+
+/** A grade ligada ao store; usada aqui e nas boas-vindas. */
+export function StoredAvailabilityGrid({ store }: { store: DataStore }) {
+  const data = useData(store);
+  return (
+    <AvailabilityGrid
+      data={data}
+      today={todayOf(new Date())}
+      onPaint={(weekday, window, free) =>
+        store.update((d) => ({ ...d, availabilityRules: setFree(d.availabilityRules, weekday, window, free) }))
+      }
+    />
+  );
+}
+
+export function SettingsPage({ store }: { store: DataStore }) {
+  const data = useData(store);
+  const period = currentPeriod(data);
+  return (
+    <>
+      <section>
+        <h3>Período</h3>
+        <div className="card narrow">
+          <PeriodForm
+            key={period?.id ?? 'novo'}
+            initial={period && { name: period.name, startDate: period.startDate, endDate: period.endDate }}
+            submitLabel="Salvar período"
+            onSubmit={(input) => store.update((d) => savePeriod(d, input, () => crypto.randomUUID()))}
+          />
+        </div>
+      </section>
+      <section>
+        <h3>Compromissos</h3>
+        <CommitmentSection store={store} />
+      </section>
+      <section>
+        <h3>Horários para estudar</h3>
+        <StoredAvailabilityGrid store={store} />
+      </section>
+      <section className="narrow">
+        <h3>Planejamento</h3>
+        <PlanningLimits store={store} />
+      </section>
+    </>
+  );
+}

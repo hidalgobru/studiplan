@@ -5,3 +5,4 @@ export type { AvailabilityException, Commitment, ExpandInput, WeeklyRule } from 
 export { isWithinMargin, shiftDeadline } from './deadline';
 export { relocateBlocks } from './relocate';
 export type { RelocateInput, RelocateResult } from './relocate';
+export { subtractWindows, unionWindows } from './time';

@@ -213,3 +213,193 @@ body {
   color: var(--danger);
   font-size: 0.9rem;
 }
+
+/* Cadastros */
+.card {
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+form.card {
+  max-width: 34rem;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 48rem;
+  padding: 0;
+  list-style: none;
+}
+
+.list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.dot {
+  display: inline-block;
+  width: 0.75rem;
+  height: 0.75rem;
+  margin: 0 0.4rem 0 0.2rem;
+  border-radius: 50%;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.actions,
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.row .field {
+  flex: 1 1 8rem;
+}
+
+fieldset {
+  margin: 0 0 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+legend {
+  font-weight: 600;
+}
+
+.weekdays,
+.colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.slot .weekdays {
+  border: 0;
+  padding: 0;
+}
+
+.button.danger {
+  border-color: var(--danger);
+  background: var(--danger);
+  color: var(--surface);
+}
+
+/* Grade de disponibilidade */
+.grid {
+  display: grid;
+  grid-template-columns: 3.5rem repeat(7, minmax(2.25rem, 1fr));
+  gap: 2px;
+  max-width: 40rem;
+  margin-top: 0.75rem;
+  user-select: none;
+}
+
+.grid-row {
+  display: contents;
+}
+
+.grid-day {
+  text-align: center;
+  font-weight: 600;
+}
+
+.grid-time {
+  color: var(--muted);
+  font-size: 0.75rem;
+  line-height: 1.1rem;
+}
+
+.cell {
+  height: 1.1rem;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  background: var(--surface);
+  cursor: pointer;
+}
+
+.cell[aria-pressed='true'] {
+  border-color: var(--purple);
+  background: var(--purple);
+}
+
+.cell:disabled {
+  border-color: var(--border);
+  background: repeating-linear-gradient(45deg, #d9d3c6, #d9d3c6 4px, #e9e3d7 4px, #e9e3d7 8px);
+  cursor: not-allowed;
+}
+
+.narrow {
+  max-width: 34rem;
+}
+
+.content section {
+  margin-bottom: 2rem;
+}
+
+.opening.wide {
+  max-width: 46rem;
+  margin-top: 4vh;
+  margin-bottom: 4vh;
+}
+
+.step-actions {
+  justify-content: space-between;
+  margin-top: 1.5rem;
+}
+
+/* A barra lateral acompanha a rolagem em telas largas. */
+@media (min-width: 40.01rem) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+}
+
+.unsaved {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  border-color: var(--orange);
+  background: var(--orange-soft);
+}
+
+/* × no canto do horário de aula */
+.slot {
+  position: relative;
+}
+
+.remove-slot {
+  position: absolute;
+  top: 0;
+  right: 0.5rem;
+  width: 2rem;
+  height: 2rem;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--muted);
+  font-size: 1.6rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.remove-slot:hover {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
