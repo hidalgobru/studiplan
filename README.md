@@ -112,14 +112,12 @@ O seletor de pasta não pode ser automatizado. Em cada navegador (Chrome e Edge)
 ```
 apps/web/           interface web (React) e gravação dos dados
 packages/planner/   motor de planejamento (função pura)
-docs/               proposta do produto e planos de implementação
+docs/               proposta do produto
 ```
 
 ## Documentação
 
 - [Proposta do produto e arquitetura](docs/proposta-studiplan.md): problema, escopo do MVP, algoritmo, arquitetura e modelo de dados.
-- [Design da interface](docs/superpowers/specs/2026-11-26-interface-web-design.md)
-- [Planos de implementação](docs/superpowers/plans/)
 
 ## Próximos passos
 
