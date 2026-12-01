@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { emptyData, serializeData } from '../src/data/schema';
@@ -103,9 +103,10 @@ describe('navegação', () => {
     expect(within(nav).getByRole('button', { name: 'Matérias' }).getAttribute('aria-current')).toBe('page');
     expect(within(nav).getByRole('button', { name: 'Início' }).getAttribute('aria-current')).toBeNull();
   });
-  it('nova atividade ainda desabilitada', () => {
+  it('nova atividade abre o formulário em Atividades', () => {
     opened();
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: /Nova atividade/ }).disabled).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: /Nova atividade/ }));
+    expect(screen.getByRole('heading', { level: 3, name: 'Nova atividade' })).toBeTruthy();
   });
 });
 
