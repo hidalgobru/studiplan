@@ -463,3 +463,38 @@ form details {
   font-size: 0.8rem;
   font-weight: 600;
 }
+
+.filters {
+  max-width: 34rem;
+}
+
+.filters .field {
+  font-weight: 600;
+}
+
+.task h4 {
+  margin: 0.25rem 0;
+}
+
+.task details ul {
+  margin: 0.25rem 0 0;
+}
+
+/* Dentro de um item, as linhas de bloco não são itens de cartão. */
+.list li details li {
+  display: list-item;
+}
+
+.kind {
+  display: inline-block;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--orange-soft);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.kind.exam {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
