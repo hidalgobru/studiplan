@@ -1,7 +1,7 @@
-// Moldura do app aberto: barra lateral, estado de gravação e a página da seção escolhida.
 import { useState } from 'react';
 import type { DataStore } from '../storage/dataStore';
 import { CoursesPage } from './CoursesPage';
+import { HomePage } from './HomePage';
 import { SaveStatus, type SaveActions } from './SaveStatus';
 import { SettingsPage } from './SettingsPage';
 import { TasksPage } from './TasksPage';
@@ -17,7 +17,6 @@ export function Shell({ store, folderName, onChooseFolder, ...actions }: ShellPr
   /** Aumenta a cada "+ Nova atividade": a tela recomeça já com o formulário aberto. */
   const [newTask, setNewTask] = useState(0);
   const forms = useUnsavedForms();
-  /** Ação que espera a pessoa confirmar que pode descartar o que digitou. */
   const [pending, setPending] = useState<(() => unknown) | null>(null);
   const guard = (action: () => unknown) => {
     if (forms?.size) setPending(() => action);
@@ -84,7 +83,8 @@ export function Shell({ store, folderName, onChooseFolder, ...actions }: ShellPr
           {section === 'Atividades' && <TasksPage key={newTask} store={store} startNew={newTask > 0} />}
           {section === 'Matérias' && <CoursesPage store={store} />}
           {section === 'Configurações' && <SettingsPage store={store} />}
-          {(section === 'Início' || section === 'Progresso') && <p>Em construção.</p>}
+          {section === 'Início' && <HomePage store={store} onOpenSettings={() => guard(() => setSection('Configurações'))} />}
+          {section === 'Progresso' && <p>Em construção.</p>}
         </main>
       </div>
     </div>

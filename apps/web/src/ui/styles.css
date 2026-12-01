@@ -498,3 +498,97 @@ form details {
   background: var(--danger-soft);
   color: var(--danger);
 }
+
+/* Início */
+.home-columns {
+  display: grid;
+  grid-template-columns: minmax(14rem, 20rem) 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+@media (max-width: 60rem) {
+  .home-columns {
+    grid-template-columns: 1fr;
+  }
+}
+
+.home > .warning,
+.home > .undo,
+.home > .pending {
+  margin-bottom: 1rem;
+}
+
+.events {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.event {
+  display: flex;
+  flex-direction: column;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid var(--orange);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.event.exam {
+  border-left-color: var(--danger);
+}
+
+.event.exam .kind {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.event .kind {
+  align-self: flex-start;
+}
+
+.block-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.block-card.done .slot-time,
+.block-card.done .block-title {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.badge.conflict {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.undo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  border-color: var(--blue);
+  background: var(--blue-soft);
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgb(40 35 61 / 40%);
+}
+
+.dialog {
+  max-width: 32rem;
+  width: 100%;
+}
