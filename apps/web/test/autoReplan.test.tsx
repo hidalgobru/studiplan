@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, renderHook } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { act, cleanup, renderHook } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { AppData, Task } from '../src/data/schema';
 import { todayOf } from '../src/domain/clock';
+import { markDone } from '../src/domain/blocks';
 import { saveTask } from '../src/domain/tasks';
 import { useAutoReplan } from '../src/ui/useAutoReplan';
 import { memoryStore } from './helpers';
@@ -60,5 +61,40 @@ describe('replanejamento automático', () => {
     document.dispatchEvent(new Event('visibilitychange'));
     expect(updates()).toBe(2);
     expect(store.data.lastPlannedOn).toBe(todayOf(new Date()));
+  });
+});
+
+describe('pendências e virada do dia', () => {
+  const yesterday = inDays(-1);
+  const pending = { id: 'p', taskId: 't', date: yesterday, start: 480, end: 540, explanation: 'x', status: 'planned' as const, locked: false };
+  const old = { tasks: [task], availabilityRules: rules, blocks: [pending], lastPlannedOn: yesterday };
+  afterEach(() => vi.useRealTimers());
+
+  it('com pendência, abrir em um novo dia não replaneja', () => {
+    expect(setup(old).updates()).toBe(0);
+  });
+  it('respondida a última, replaneja uma vez', () => {
+    const { store, updates } = setup(old);
+    act(() => store.update((d) => markDone(d, 'p', new Date(), () => 'log')));
+    expect(updates()).toBe(2);
+    expect(store.data.lastPlannedOn).toBe(todayOf(new Date()));
+    expect(store.data.blocks.length).toBeGreaterThan(1);
+  });
+  it('mudar uma atividade com pendências replaneja, mas o replanejamento do dia continua esperando', () => {
+    const { store, updates } = setup(old);
+    act(() => store.update((d) => ({ ...d, tasks: [{ ...task, estimatedMinutes: 180 }] })));
+    expect(updates()).toBe(2);
+    expect(store.data.blocks.find((b) => b.id === 'p')).toEqual(pending);
+    expect(store.data.lastPlannedOn).toBe(yesterday);
+  });
+  it('com o app aberto, passar da meia-noite replaneja', () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    vi.setSystemTime(new Date(2026, 11, 2, 23, 59));
+    const due = { ...task, dueDate: '2026-12-09' };
+    const { store, updates } = setup({ tasks: [due], availabilityRules: rules, lastPlannedOn: '2026-12-02' });
+    expect(updates()).toBe(0);
+    act(() => vi.advanceTimersByTime(120_000));
+    expect(updates()).toBe(1);
+    expect(store.data.lastPlannedOn).toBe('2026-12-03');
   });
 });
