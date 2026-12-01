@@ -1,6 +1,7 @@
 // Mostra se os dados estão gravados e, quando não estão, o que fazer.
 import { useState, useSyncExternalStore } from 'react';
 import type { DataStore, SaveStatus as Status } from '../storage/dataStore';
+import { downloadData } from './download';
 
 export interface SaveActions {
   /** Devolve false quando não deu para recarregar sem perder a mudança. */
@@ -55,6 +56,12 @@ export function SaveStatus({ store, onReload, onGrantPermission }: { store: Data
       {action && (
         <button type="button" className="button secondary" onClick={() => void run(action)}>
           {LABELS[action]}
+        </button>
+      )}
+      {/* Se a pasta estiver inacessível, é o jeito de não perder o que está na tela. */}
+      {action && (
+        <button type="button" className="button secondary" onClick={() => downloadData(store.data)}>
+          Baixar uma cópia
         </button>
       )}
       {action === 'reload' && reloadFailed && (

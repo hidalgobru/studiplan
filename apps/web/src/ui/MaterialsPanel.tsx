@@ -65,7 +65,8 @@ export function MaterialsPanel({ store, courseId, onClose }: { store: DataStore;
   async function remove(material: Material) {
     setProblems([]);
     store.update((d) => removeMaterial(d, courseId, material.id));
-    if (material.kind !== 'file') return;
+    // Um arquivo de dados importado ou editado à mão não pode fazer o app apagar outra coisa da pasta.
+    if (material.kind !== 'file' || !material.path.startsWith('materiais/')) return;
     // Só apaga a cópia depois que os dados sem ela estiverem gravados, e se mais ninguém a usar.
     await store.flush();
     const used = store.data.courses.some((c) => c.materials.some((m) => m.kind === 'file' && m.path === material.path));
