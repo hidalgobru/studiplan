@@ -1,7 +1,8 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { emptyData, parseData, serializeData, type AppData, type StoredBlock, type Task } from '../src/data/schema';
-import { leavePending, markDone, pendingBlocks, releaseBlock, undoDone } from '../src/domain/blocks';
+import { couldNotDo, leavePending, markDone, pendingBlocks, placeManually, releaseBlock, undoDone } from '../src/domain/blocks';
+import { replan } from '../src/domain/planning';
 
 const now = new Date(2026, 11, 2, 10, 0); // quarta, 10:00
 const ids = () => {
@@ -70,5 +71,68 @@ describe('pendências', () => {
     expect(d.blocks.some((b) => b.id === 'b')).toBe(false);
     expect(d.blocks.reduce((s, b) => s + b.end - b.start, 0)).toBe(120);
     valid(d);
+  });
+});
+
+describe('não consegui', () => {
+  const plan = (blocks: StoredBlock[], extra: Partial<AppData> = {}) => data(blocks, { availabilityRules: everyDay, ...extra });
+  const moved = (r: ReturnType<typeof couldNotDo>) => {
+    if (r.kind !== 'moved') throw new Error('não moveu');
+    return r.to;
+  };
+  it('vai para o próximo horário livre depois do fim, com o mesmo tamanho', () => {
+    const r = couldNotDo(plan([block('b', { date: '2026-12-03' })]), 'b', now);
+    expect(moved(r)).toMatchObject({ id: 'b', date: '2026-12-03', start: 540, end: 600, status: 'planned', locked: false });
+    expect(moved(r).explanation).toContain('próximo horário livre');
+    if (r.kind === 'moved') valid(r.data);
+  });
+  it('não cai sobre compromisso nem sobre outro bloco', () => {
+    const r = couldNotDo(
+      plan([block('b', { date: '2026-12-03' }), block('c', { date: '2026-12-03', start: 600, end: 660 })], {
+        commitments: [{ id: 'k', title: 'Aula', kind: 'class', weekdays: [4], start: 540, end: 600 }],
+      }),
+      'b',
+      now,
+    );
+    expect(moved(r)).toMatchObject({ date: '2026-12-03', start: 660, end: 720 });
+  });
+  it('o bloco em andamento também pode sair', () => {
+    const r = couldNotDo(plan([block('b', { date: '2026-12-02', start: 570, end: 630 })]), 'b', now);
+    expect(moved(r)).toMatchObject({ date: '2026-12-02', start: 630, end: 690 });
+  });
+  it('a pendência de ontem vai para hoje, depois de agora', () => {
+    expect(moved(couldNotDo(plan([block('b')]), 'b', now))).toMatchObject({ date: '2026-12-02', start: 600, end: 660 });
+  });
+  it('sem lugar antes do prazo, nada muda', () => {
+    const d = data([block('b')], {
+      tasks: [task({ dueDate: '2026-12-02' })],
+      availabilityRules: [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, start: 480, end: 600 })),
+    });
+    expect(couldNotDo(d, 'b', now)).toEqual({ kind: 'no-room' });
+  });
+});
+
+describe('horário escolhido', () => {
+  const d = data([block('b'), block('c', { date: '2026-12-05', start: 600, end: 660 })], {
+    availabilityRules: everyDay,
+    commitments: [{ id: 'k', title: 'Aula', kind: 'class', weekdays: [4], start: 480, end: 600 }],
+  });
+  const error = (r: ReturnType<typeof placeManually>) => ('error' in r ? r.error : null);
+  it.each([
+    ['2026-12-01', 600, 'Escolha um horário que ainda não passou.'],
+    ['2026-12-02', 540, 'Escolha um horário que ainda não passou.'],
+    ['2026-12-05', 1410, 'O bloco precisa terminar no mesmo dia.'],
+    ['2026-12-03', 540, 'Esse horário bate com Aula.'],
+    ['2026-12-05', 630, 'Esse horário bate com Lista.'],
+  ])('%s às %i é recusado', (date, start, message) => {
+    expect(error(placeManually(d, 'b', date, start, now))).toBe(message);
+  });
+  it('fora dos horários livres é aceito, fica fixado e o replanejamento não mexe', () => {
+    const r = placeManually(d, 'b', '2026-12-05', 1200, now);
+    if ('error' in r) throw new Error(r.error);
+    const placed = r.data.blocks.find((b) => b.id === 'b')!;
+    expect(placed).toMatchObject({ date: '2026-12-05', start: 1200, end: 1260, locked: true, status: 'planned' });
+    expect(replan(r.data, now, ids()).blocks).toContainEqual(placed);
+    valid(r.data);
   });
 });
