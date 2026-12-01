@@ -25,3 +25,20 @@ export function formatDuration(minutes: number): string {
   if (!hours) return `${rest} min`;
   return rest ? `${hours} h ${String(rest).padStart(2, '0')}` : `${hours} h`;
 }
+
+export const addDays = (date: string, n: number): string => new Date(utc(date) + n * 86_400_000).toISOString().slice(0, 10);
+
+export function startOfWeek(date: string): string {
+  const weekday = new Date(utc(date)).getUTCDay();
+  return addDays(date, -((weekday + 6) % 7));
+}
+
+export function monthGrid(date: string): string[][] {
+  const first = `${date.slice(0, 8)}01`;
+  const month = first.slice(0, 7);
+  const weeks: string[][] = [];
+  for (let monday = startOfWeek(first); monday.slice(0, 7) <= month; monday = addDays(monday, 7)) {
+    weeks.push(Array.from({ length: 7 }, (_, i) => addDays(monday, i)));
+  }
+  return weeks;
+}
