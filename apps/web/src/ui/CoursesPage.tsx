@@ -5,6 +5,7 @@ import { activeCourses, classTimesOf, removeCourse, saveCourse, type CourseInput
 import type { DataStore } from '../storage/dataStore';
 import { CourseForm } from './CourseForm';
 import { ConfirmRemove } from './fields';
+import { MaterialsPanel } from './MaterialsPanel';
 import { useData } from './useData';
 
 export function CoursesPage({ store, onFormOpen }: { store: DataStore; onFormOpen?(open: boolean): void }) {
@@ -16,6 +17,12 @@ export function CoursesPage({ store, onFormOpen }: { store: DataStore; onFormOpe
     onFormOpen?.(next !== null);
   };
   const courses = activeCourses(data);
+  /** Matéria com o painel de materiais aberto. */
+  const [materialsOf, setMaterialsState] = useState<string | null>(null);
+  const setMaterials = (next: string | null) => {
+    setMaterialsState(next);
+    onFormOpen?.(next !== null);
+  };
 
   if (editing) {
     return (
@@ -30,6 +37,8 @@ export function CoursesPage({ store, onFormOpen }: { store: DataStore; onFormOpe
       />
     );
   }
+
+  if (materialsOf) return <MaterialsPanel store={store} courseId={materialsOf} onClose={() => setMaterials(null)} />;
 
   return (
     <>
@@ -56,6 +65,14 @@ export function CoursesPage({ store, onFormOpen }: { store: DataStore; onFormOpe
               </div>
             </div>
             <div className="actions">
+              <button
+                type="button"
+                className="button secondary"
+                aria-label={`Materiais de ${course.name} (${course.materials.length})`}
+                onClick={() => setMaterials(course.id)}
+              >
+                Materiais ({course.materials.length})
+              </button>
               <button
                 type="button"
                 className="button secondary"
