@@ -592,3 +592,145 @@ form details {
   max-width: 32rem;
   width: 100%;
 }
+
+.calendar-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.button[aria-pressed='true'] {
+  background: var(--purple);
+  border-color: var(--purple);
+  color: var(--surface);
+}
+
+.agenda {
+  padding: 0;
+  list-style: none;
+}
+
+.agenda-fixed {
+  padding: 0.4rem 0.6rem;
+  border-radius: 8px;
+  background: repeating-linear-gradient(45deg, #ece6da, #ece6da 6px, #f3eee4 6px, #f3eee4 12px);
+  color: var(--muted);
+}
+
+.due {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 8px;
+  background: var(--orange-soft);
+}
+
+.due.exam {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.week-day {
+  min-height: 8rem;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 0.85rem;
+}
+
+.week-day.today {
+  border-color: var(--purple);
+}
+
+.week-day ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week-block {
+  margin-top: 0.25rem;
+  padding: 0.15rem 0.35rem;
+  border-radius: 6px;
+  background: var(--purple-soft);
+}
+
+.week-block.done {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+
+.week-block.conflict {
+  background: var(--danger-soft);
+}
+
+.day-link {
+  font: inherit;
+  font-weight: 600;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--blue);
+  cursor: pointer;
+}
+
+@media (max-width: 60rem) {
+  .week {
+    grid-template-columns: 1fr;
+  }
+
+  .week-day {
+    min-height: 0;
+  }
+}
+
+.month {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 3px;
+  table-layout: fixed;
+}
+
+.month-day {
+  font: inherit;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-height: 4rem;
+  padding: 0.3rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+}
+
+.month-day.leve {
+  background: var(--blue-soft);
+}
+
+.month-day.cheia {
+  background: var(--orange-soft);
+}
+
+.month-day.sobrecarregada {
+  background: var(--danger-soft);
+}
+
+.other-month .month-day {
+  opacity: 0.5;
+}
+
+.month-marks {
+  font-size: 0.7rem;
+  color: var(--muted);
+}

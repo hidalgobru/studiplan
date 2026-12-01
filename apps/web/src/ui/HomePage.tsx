@@ -7,6 +7,7 @@ import { computePlan } from '../domain/planning';
 import { KIND_LABEL } from '../domain/tasks';
 import type { DataStore } from '../storage/dataStore';
 import { BlockCard, type BlockActions } from './BlockCard';
+import { Calendar } from './CalendarViews';
 import { RelocateDialog } from './RelocateDialog';
 import { useData } from './useData';
 import { useUndo } from './useUndo';
@@ -101,7 +102,7 @@ export function HomePage({ store, onOpenSettings }: { store: DataStore; onOpenSe
       )}
       <div className="home-columns">
         <UpcomingEvents store={store} />
-        <section className="calendar" aria-label="Calendário" />
+        <Calendar store={store} actions={actions} />
       </div>
       {dialog && (
         <RelocateDialog
