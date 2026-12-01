@@ -4,6 +4,7 @@ import type { DataStore } from '../storage/dataStore';
 import { CoursesPage } from './CoursesPage';
 import { SaveStatus, type SaveActions } from './SaveStatus';
 import { SettingsPage } from './SettingsPage';
+import { TasksPage } from './TasksPage';
 import { useUnsavedForms } from './unsaved';
 
 const SECTIONS = ['Início', 'Atividades', 'Matérias', 'Progresso', 'Configurações'] as const;
@@ -13,6 +14,8 @@ type ShellProps = { store: DataStore; folderName: string; onChooseFolder(): unkn
 
 export function Shell({ store, folderName, onChooseFolder, ...actions }: ShellProps) {
   const [section, setSection] = useState<Section>('Início');
+  /** Aumenta a cada "+ Nova atividade": a tela recomeça já com o formulário aberto. */
+  const [newTask, setNewTask] = useState(0);
   const forms = useUnsavedForms();
   /** Ação que espera a pessoa confirmar que pode descartar o que digitou. */
   const [pending, setPending] = useState<(() => unknown) | null>(null);
@@ -24,12 +27,27 @@ export function Shell({ store, folderName, onChooseFolder, ...actions }: ShellPr
     <div className="shell">
       <aside className="sidebar">
         <h1>StudiPlan</h1>
-        <button type="button" className="button new-task" disabled title="Chega na próxima versão">
+        <button
+          type="button"
+          className="button new-task"
+          onClick={() =>
+            guard(() => {
+              setSection('Atividades');
+              setNewTask((n) => n + 1);
+            })
+          }
+        >
           + Nova atividade
         </button>
         <nav aria-label="Seções">
           {SECTIONS.map((name) => (
-            <button key={name} type="button" aria-current={name === section ? 'page' : undefined} onClick={() => name !== section && guard(() => setSection(name))}>
+            <button key={name} type="button" aria-current={name === section ? 'page' : undefined} onClick={() =>
+                name !== section &&
+                guard(() => {
+                  setSection(name);
+                  setNewTask(0);
+                })
+              }>
               {name}
             </button>
           ))}
@@ -63,9 +81,10 @@ export function Shell({ store, folderName, onChooseFolder, ...actions }: ShellPr
         )}
         <main key={store.id}>
           <h2>{section}</h2>
+          {section === 'Atividades' && <TasksPage key={newTask} store={store} startNew={newTask > 0} />}
           {section === 'Matérias' && <CoursesPage store={store} />}
           {section === 'Configurações' && <SettingsPage store={store} />}
-          {section !== 'Matérias' && section !== 'Configurações' && <p>Em construção.</p>}
+          {(section === 'Início' || section === 'Progresso') && <p>Em construção.</p>}
         </main>
       </div>
     </div>
