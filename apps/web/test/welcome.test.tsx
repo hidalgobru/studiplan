@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import type { AppData } from '../src/data/schema';
+import { todayOf } from '../src/domain/clock';
 import type { Session } from '../src/session/session';
 import { App } from '../src/ui/App';
 import { memoryStore } from './helpers';
@@ -31,27 +32,46 @@ async function addCourse() {
 describe('boas-vindas', () => {
   it('percorrer salvando tudo chega à tela principal', async () => {
     const store = opened();
-    expect(document.body.textContent).toContain('Passo 2 de 4');
+    expect(document.body.textContent).toContain('Passo 2 de 5');
     fill('Nome do período', '2026.2');
     fill('Início', '2026-08-03');
     fill('Fim', '2026-12-18');
     await click('Salvar e continuar');
-    expect(document.body.textContent).toContain('Passo 3 de 4');
+    expect(document.body.textContent).toContain('Passo 3 de 5');
     await addCourse();
     await click('Continuar');
-    expect(document.body.textContent).toContain('Passo 4 de 4');
+    expect(document.body.textContent).toContain('Passo 4 de 5');
     await click('segunda, 08:00 às 08:30');
+    // o resto da semana direto no store, para não clicar em dezenas de células
+    const rules = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, start: 480, end: 720 }));
+    act(() => store.update((d) => ({ ...d, availabilityRules: rules })));
+    await click('Continuar');
+    expect(document.body.textContent).toContain('Passo 5 de 5');
+    expect(heading('Primeira atividade')).toBeTruthy();
+    await click('+ Nova atividade');
+    expect(screen.queryByRole('button', { name: 'Voltar' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Pular' })).toBeNull();
+    fill('Título', 'Lista 1');
+    fill('Data do prazo', todayOf(new Date(Date.now() + 10 * 86_400_000)));
+    await click('Salvar e planejar');
+    expect(document.body.textContent).toContain('Quando estudar');
     expect(store.data.onboardingCompletedAt).toBeNull();
     await click('Concluir');
     expect(screen.getByRole('navigation')).toBeTruthy();
     expect(store.data.periods).toHaveLength(1);
     expect(store.data.courses).toHaveLength(1);
-    expect(store.data.availabilityRules).toHaveLength(1);
+    expect(store.data.availabilityRules).toHaveLength(7);
+    expect(store.data.tasks).toHaveLength(1);
+    expect(store.data.blocks.length).toBeGreaterThan(0);
     expect(store.data.onboardingCompletedAt).not.toBeNull();
   });
   it('pular tudo também chega, sem dados', async () => {
     const store = opened();
     await click('Pular');
+    await click('Pular');
+    await click('Pular');
+    await click('Voltar');
+    expect(heading('Quando você pode estudar?')).toBeTruthy();
     await click('Pular');
     await click('Pular');
     expect(screen.getByRole('navigation')).toBeTruthy();
