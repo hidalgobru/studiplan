@@ -39,10 +39,14 @@ export function buildAlternatives(
     if (!alloc) continue;
     const { task, schedulable } = alloc;
 
-    out.push({
-      kind: 'reduce-scope', taskId: task.id, minutes: schedulable,
-      description: `Reduzir a estimativa de "${task.title}" para ${formatMinutes(schedulable)} (hoje faltam ${formatMinutes(d.missingMinutes)}).`,
-    });
+    // O que de fato virou bloco: com o tempo livre picado, parte do que cabia na conta não encontra lugar.
+    const placed = schedulable - (d.missingMinutes - alloc.missing);
+    if (placed > 0) {
+      out.push({
+        kind: 'reduce-scope', taskId: task.id, minutes: placed,
+        description: `Reduzir a estimativa de "${task.title}" para ${formatMinutes(placed)} (hoje faltam ${formatMinutes(d.missingMinutes)}).`,
+      });
+    }
 
     const needed = allocations.slice(0, idx).reduce((s, a) => s + a.schedulable, 0) + task.remainingMinutes;
     let cumulative = 0;
@@ -57,10 +61,12 @@ export function buildAlternatives(
       });
     }
 
-    out.push({
-      kind: 'partial-delivery', taskId: task.id, minutes: schedulable,
-      description: `Entregar só parte de "${task.title}" (${formatMinutes(schedulable)} de ${formatMinutes(task.remainingMinutes)}) e combinar o restante depois.`,
-    });
+    if (placed > 0) {
+      out.push({
+        kind: 'partial-delivery', taskId: task.id, minutes: placed,
+        description: `Entregar só parte de "${task.title}" (${formatMinutes(placed)} de ${formatMinutes(task.remainingMinutes)}) e combinar o restante depois.`,
+      });
+    }
   }
   return out;
 }

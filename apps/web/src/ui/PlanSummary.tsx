@@ -4,8 +4,15 @@ import { formatClock, todayOf } from '../domain/clock';
 import { formatDay, formatDuration } from '../domain/dates';
 import { computePlan } from '../domain/planning';
 
+interface PlanSummaryProps {
+  data: AppData;
+  taskId?: string;
+  /** Onde a pessoa marca os horários, a partir da tela em que está. */
+  howToPaint?: string;
+}
+
 /** Com `taskId`, a lista de blocos é só dessa atividade; os avisos continuam sendo os do plano inteiro. */
-export function PlanSummary({ data, taskId }: { data: AppData; taskId?: string }) {
+export function PlanSummary({ data, taskId, howToPaint = 'Marque em Configurações.' }: PlanSummaryProps) {
   const now = new Date();
   const today = todayOf(now);
   const minute = now.getHours() * 60 + now.getMinutes();
@@ -25,7 +32,7 @@ export function PlanSummary({ data, taskId }: { data: AppData; taskId?: string }
 
   return (
     <div className="card plan">
-      {open.size > 0 && !painted && <p className="warning">Você ainda não marcou horários para estudar. Marque em Configurações.</p>}
+      {open.size > 0 && !painted && <p className="warning">Você ainda não marcou horários para estudar. {howToPaint}</p>}
       {/* Sem nenhum horário, "comporta tudo" não quer dizer nada. */}
       {(!noRoom || result.deficits.length > 0 || open.size === 0) && <p>{result.summary}</p>}
       {result.issues.length > 0 && (

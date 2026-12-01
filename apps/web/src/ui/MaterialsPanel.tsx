@@ -121,6 +121,8 @@ export function MaterialsPanel({ store, courseId, onClose }: { store: DataStore;
           <button
             type="button"
             className="button"
+            // Uma leva por vez: senão o fim da primeira apagaria o "Copiando…" da segunda.
+            disabled={copying}
             onClick={() => {
               setLarge([]);
               void copy(large);

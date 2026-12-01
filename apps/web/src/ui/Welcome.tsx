@@ -132,7 +132,7 @@ export function Welcome({ store, folderName, onChooseFolder }: WelcomeProps) {
       ) : (
         <>
           <p>Um trabalho ou uma prova que já está no seu radar. O plano de estudo aparece na hora.</p>
-          {data.tasks.length > 0 && <PlanSummary data={data} />}
+          {data.tasks.length > 0 && <PlanSummary data={data} howToPaint="Volte ao passo anterior para marcar." />}
           <button type="button" className="button secondary" onClick={() => setFormOpen(true)}>
             + Nova atividade
           </button>

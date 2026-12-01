@@ -69,12 +69,12 @@ describe('replanejar', () => {
     expect(input.locked).toEqual([]);
     expect(input.days[1]!.windows).toEqual([{ start: 540, end: 720 }]);
   });
-  it('concluir tira os blocos futuros e mantém os passados', () => {
+  it('concluir tira os blocos planejados e mantém os passados e os travados', () => {
     const past = block('passado', { date: '2026-11-30' });
     const locked = block('travado', { locked: true });
     const planned = replan(data({ blocks: [past, locked], tasks: [task({ estimatedMinutes: 240 })] }), now, ids());
     expect(planned.blocks.length).toBeGreaterThan(2);
-    expect(replan(completeTask(planned, 't', now), now, ids()).blocks).toEqual([past]);
+    expect(replan(completeTask(planned, 't', now), now, ids()).blocks).toEqual([past, locked]);
   });
   it('prova não tem folga; trabalho e seminário têm 24 h', () => {
     const tasks = (['exam', 'assignment', 'seminar', 'other'] as const).map((kind) => task({ id: kind, kind }));

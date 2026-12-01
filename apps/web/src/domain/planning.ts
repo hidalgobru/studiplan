@@ -18,9 +18,12 @@ const ended = (b: Block, m: Moment) => b.date < m.today || (b.date === m.today &
 const started = (b: Block, m: Moment) => b.date < m.today || (b.date === m.today && b.start < m.nowMinute);
 const openIds = (data: AppData) => new Set(data.tasks.filter((t) => t.status === 'open').map((t) => t.id));
 
-/** Blocos que o replanejamento não toca: o que já aconteceu ou está acontecendo, e o que a pessoa travou. */
-function stays(b: StoredBlock, m: Moment, open: Set<string>): boolean {
-  return b.status === 'done' || started(b, m) || ((b.locked || b.status === 'conflict') && open.has(b.taskId));
+/**
+ * Blocos que o replanejamento não toca: o que já aconteceu ou está acontecendo, e o que a pessoa travou.
+ * Os travados ficam mesmo com a atividade concluída (reabrir os traz de volta); só remover a atividade os apaga.
+ */
+function stays(b: StoredBlock, m: Moment): boolean {
+  return b.status === 'done' || started(b, m) || b.locked || b.status === 'conflict';
 }
 
 const plain = ({ taskId, date, start, end }: StoredBlock): Block => ({ taskId, date, start, end });
@@ -84,9 +87,8 @@ const keyOf = (b: Block) => `${b.taskId}|${b.date}|${b.start}|${b.end}`;
 /** Aplica um plano novo: troca só os blocos que podem mudar. */
 export function replan(data: AppData, now: Date, newId: () => string): AppData {
   const m = momentOf(now);
-  const open = openIds(data);
-  const kept = data.blocks.filter((b) => stays(b, m, open));
-  const replaced = new Map(data.blocks.filter((b) => !stays(b, m, open)).map((b) => [keyOf(b), b.id]));
+  const kept = data.blocks.filter((b) => stays(b, m));
+  const replaced = new Map(data.blocks.filter((b) => !stays(b, m)).map((b) => [keyOf(b), b.id]));
   const planned: StoredBlock[] = computePlan(data, now).blocks.map((b) => ({
     id: replaced.get(keyOf(b)) ?? newId(),
     taskId: b.taskId,
