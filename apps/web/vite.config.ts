@@ -18,5 +18,6 @@ const contentSecurityPolicy = (): Plugin => ({
 export default defineConfig({
   base: './',
   plugins: [react(), viteSingleFile(), contentSecurityPolicy()],
-  test: { environment: 'jsdom' },
+  // Os testes de tela digitam como uma pessoa; com a suíte toda em paralelo, 5 s é pouco.
+  test: { environment: 'jsdom', testTimeout: 15_000 },
 });
