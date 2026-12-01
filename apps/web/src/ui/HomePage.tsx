@@ -6,6 +6,7 @@ import { countdown, formatDay } from '../domain/dates';
 import { computePlan } from '../domain/planning';
 import { KIND_LABEL } from '../domain/tasks';
 import type { DataStore } from '../storage/dataStore';
+import { AlternativesView } from './AlternativesView';
 import { BlockCard, type BlockActions } from './BlockCard';
 import { Calendar } from './CalendarViews';
 import { RelocateDialog } from './RelocateDialog';
@@ -55,14 +56,7 @@ export function HomePage({ store, onOpenSettings }: { store: DataStore; onOpenSe
   const pendingDays = [...new Set(pending.map((b) => b.date))];
 
   if (alternatives) {
-    return (
-      <section>
-        <button type="button" className="button secondary" onClick={() => setAlternatives(false)}>
-          Voltar ao início
-        </button>
-        <h3>Alternativas</h3>
-      </section>
-    );
+    return <AlternativesView store={store} onBack={() => setAlternatives(false)} onOpenSettings={onOpenSettings} />;
   }
 
   return (

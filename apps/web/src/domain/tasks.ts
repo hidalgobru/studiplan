@@ -1,4 +1,5 @@
 // Atividades (trabalhos, provas, seminários). Funções puras: recebem os dados e devolvem os dados novos.
+import type { Alternative } from '@studiplan/planner';
 import type { AppData, Task } from '../data/schema';
 import { parseStart, todayOf } from './clock';
 
@@ -94,4 +95,17 @@ export function removeTask(data: AppData, id: string): AppData {
 
 export function doneMinutes(data: AppData, taskId: string): number {
   return data.blocks.filter((b) => b.taskId === taskId && b.status === 'done').reduce((sum, b) => sum + (b.end - b.start), 0);
+}
+
+/** Só as alternativas que mudam a atividade; as outras são decisões fora do app. */
+export function applyAlternative(data: AppData, alt: Alternative, now: Date, newId: () => string): AppData {
+  const task = data.tasks.find((t) => t.id === alt.taskId);
+  if (!task) return data;
+  if (alt.kind === 'extend-due' && alt.date) return patch(data, task.id, { dueDate: alt.date });
+  if (alt.kind !== 'reduce-scope' || alt.minutes === undefined) return data;
+  const minutes = doneMinutes(data, task.id) + alt.minutes;
+  return {
+    ...patch(data, task.id, { estimatedMinutes: minutes }),
+    estimateRevisions: [...data.estimateRevisions, { id: newId(), taskId: task.id, minutes, createdAt: now.toISOString() }],
+  };
 }
