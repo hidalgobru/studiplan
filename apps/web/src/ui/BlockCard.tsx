@@ -28,7 +28,7 @@ export function BlockCard({ store, block, title, showDate, showExplanation, onUn
 
   const couldNot = () => {
     const before = store.data;
-    const result = couldNotDo(before, block.id, new Date());
+    const result = couldNotDo(before, block.id, new Date(), newId);
     if (result.kind === 'no-room') return onNoRoom(block.id);
     store.update(() => result.data);
     onUndoable(`Movido para ${formatSlot(result.to)}.`, before);

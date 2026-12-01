@@ -19,10 +19,37 @@ export function RelocateDialog({ store, blockId, choose = false, onClose, onAlte
   const [time, setTime] = useState(block ? formatClock(block.start) : '');
   const [error, setError] = useState('');
   const box = useRef<HTMLDivElement>(null);
+  // Lido durante o primeiro desenho, antes de o foco entrar no modal.
+  const [opener] = useState(() => (document.activeElement instanceof HTMLElement ? document.activeElement : null));
+  const close = useRef(onClose);
+  close.current = onClose;
 
   useEffect(() => {
     box.current?.querySelector<HTMLElement>('button, input')?.focus();
   }, [choosing]);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') return close.current();
+      if (event.key !== 'Tab' || !box.current) return;
+      const focusable = [...box.current.querySelectorAll<HTMLElement>('button, input')];
+      const first = focusable[0];
+      const last = focusable.at(-1);
+      const inside = box.current.contains(document.activeElement);
+      if (event.shiftKey && (!inside || document.activeElement === first)) {
+        event.preventDefault();
+        last?.focus();
+      } else if (!event.shiftKey && (!inside || document.activeElement === last)) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      if (opener?.isConnected) opener.focus();
+    };
+  }, [opener]);
 
   if (!block) return null;
 
@@ -43,7 +70,6 @@ export function RelocateDialog({ store, blockId, choose = false, onClose, onAlte
         aria-modal="true"
         aria-labelledby="relocate-title"
         className="card dialog"
-        onKeyDown={(e) => e.key === 'Escape' && onClose()}
       >
         <h3 id="relocate-title">{choosing ? 'Escolher outro horário' : 'Não há horário livre antes do prazo'}</h3>
         {choosing ? (

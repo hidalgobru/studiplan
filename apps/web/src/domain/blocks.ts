@@ -38,9 +38,13 @@ export function markDone(data: AppData, blockId: string, now: Date, newId: () =>
 }
 
 export function undoDone(data: AppData, blockId: string, now: Date): AppData {
-  if (data.blocks.find((b) => b.id === blockId)?.status !== 'done') return data;
+  const block = data.blocks.find((b) => b.id === blockId);
+  if (block?.status !== 'done') return data;
+  // Voltando a ser pendência, o replanejamento do dia precisa esperar a resposta de novo.
+  const reopensDay = hasEnded(block, now) && data.lastPlannedOn === todayOf(now);
   return {
     ...setStatus(data, blockId, 'planned'),
+    ...(reopensDay ? { lastPlannedOn: null } : {}),
     executionLogs: data.executionLogs.map((l) => (l.blockId === blockId && !l.undoneAt ? { ...l, undoneAt: now.toISOString() } : l)),
   };
 }
@@ -48,7 +52,29 @@ export function undoDone(data: AppData, blockId: string, now: Date): AppData {
 export const leavePending = (data: AppData, blockId: string): AppData => setStatus(data, blockId, 'conflict');
 
 export function releaseBlock(data: AppData, blockId: string, now: Date, newId: () => string): AppData {
-  return replan({ ...data, blocks: data.blocks.filter((b) => b.id !== blockId) }, now, newId);
+  return replanKeepingDay({ ...data, blocks: data.blocks.filter((b) => b.id !== blockId) }, now, newId);
+}
+
+/** Sem atividade aberta nem bloco não há o que planejar, e nada precisa ser gravado. */
+export const hasPlan = (data: AppData) => data.blocks.length > 0 || data.tasks.some((t) => t.status === 'open');
+
+/** Com pendências, o dia continua marcado como não replanejado, para replanejar quando elas acabarem. */
+export function replanKeepingDay(data: AppData, now: Date, newId: () => string): AppData {
+  const planned = replan(data, now, newId);
+  return pendingBlocks(data, now).length > 0 ? { ...planned, lastPlannedOn: data.lastPlannedOn } : planned;
+}
+
+/**
+ * O replanejamento do novo dia, que só roda depois das pendências. `keep` é o bloco que a pessoa acabou de
+ * mover: ele entra como fixado, senão o planner o colocaria em outro lugar e o aviso "Movido para" mentiria.
+ */
+export function settleNewDay(data: AppData, now: Date, newId: () => string, keep?: string): AppData {
+  if (data.lastPlannedOn === todayOf(now) || !hasPlan(data) || pendingBlocks(data, now).length > 0) return data;
+  const original = data.blocks.find((b) => b.id === keep);
+  if (!original) return replan(data, now, newId);
+  const pinned = { ...data, blocks: data.blocks.map((b) => (b.id === keep ? { ...b, locked: true } : b)) };
+  const planned = replan(pinned, now, newId);
+  return { ...planned, blocks: planned.blocks.map((b) => (b.id === keep ? { ...b, locked: original.locked } : b)) };
 }
 
 export type CouldNotDo = { kind: 'moved'; data: AppData; to: StoredBlock } | { kind: 'no-room' };
@@ -61,7 +87,7 @@ const replaceBlock = (data: AppData, block: StoredBlock): AppData => ({
   blocks: data.blocks.map((b) => (b.id === block.id ? block : b)),
 });
 
-export function couldNotDo(data: AppData, blockId: string, now: Date): CouldNotDo {
+export function couldNotDo(data: AppData, blockId: string, now: Date, newId: () => string = () => crypto.randomUUID()): CouldNotDo {
   const block = data.blocks.find((b) => b.id === blockId);
   if (!block) return { kind: 'no-room' };
   const input = buildPlanInput(data, now);
@@ -82,7 +108,8 @@ export function couldNotDo(data: AppData, blockId: string, now: Date): CouldNotD
     ...(to.noMargin ? { noMargin: true } : {}),
     status: 'planned',
   };
-  return { kind: 'moved', data: replaceBlock(data, moved), to: moved };
+  const settled = settleNewDay(replaceBlock(data, moved), now, newId, blockId);
+  return { kind: 'moved', data: settled, to: settled.blocks.find((b) => b.id === blockId)! };
 }
 
 export function placeManually(
