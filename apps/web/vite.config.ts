@@ -5,7 +5,7 @@ import { defineConfig } from 'vitest/config';
 
 // Bloqueia qualquer acesso à rede no arquivo gerado. Só no build: o servidor de dev precisa de conexão.
 const CSP =
-  "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'";
+  "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; object-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'";
 
 const contentSecurityPolicy = (): Plugin => ({
   name: 'studiplan-csp',
@@ -18,5 +18,6 @@ const contentSecurityPolicy = (): Plugin => ({
 export default defineConfig({
   base: './',
   plugins: [react(), viteSingleFile(), contentSecurityPolicy()],
-  test: { environment: 'jsdom' },
+  // Os testes de tela digitam como uma pessoa; com a suíte toda em paralelo, 5 s é pouco.
+  test: { environment: 'jsdom', testTimeout: 15_000 },
 });

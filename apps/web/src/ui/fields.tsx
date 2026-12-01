@@ -41,7 +41,7 @@ export function WeekdayPicker({ value, onChange, error }: { value: number[]; onC
 }
 
 /** Remover em dois cliques, sem a janela de confirmação do navegador. */
-export function ConfirmRemove({ what, onConfirm }: { what: string; onConfirm(): void }) {
+export function ConfirmRemove({ what, note, onConfirm }: { what: string; note?: string; onConfirm(): void }) {
   const [asking, setAsking] = useState(false);
   if (!asking) {
     return (
@@ -52,6 +52,7 @@ export function ConfirmRemove({ what, onConfirm }: { what: string; onConfirm(): 
   }
   return (
     <>
+      {note && <span className="muted">{note}</span>}
       <button type="button" className="button danger" onClick={onConfirm}>
         Confirmar remoção
       </button>

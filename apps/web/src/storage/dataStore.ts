@@ -22,9 +22,12 @@ function failureOf(error: unknown): Failure {
 
 export class DataStore {
   private static count = 0;
-  /** Muda a cada recarga ou troca de pasta: serve de "key" para as telas recomeçarem. */
-  readonly id = ++DataStore.count;
-  private readonly folder: Folder;
+  /** Muda a cada recarga, troca de pasta ou importação: serve de "key" para as telas recomeçarem. */
+  id = ++DataStore.count;
+  /** Cópia dos dados que estavam antes da última importação. */
+  importBackup: string | null = null;
+  /** A pasta de dados, também usada para os materiais. */
+  readonly folder: Folder;
   private readonly now: () => Date;
   private readonly debounceMs: number;
   private current: AppData;
@@ -85,6 +88,23 @@ export class DataStore {
     } finally {
       this.running = null;
     }
+  }
+
+  /** Troca todos os dados (importação), só depois de guardar os atuais em backups/. */
+  async replace(data: AppData): Promise<boolean> {
+    // Em conflito nada é gravado; a troca ficaria só na tela.
+    if (this.state.kind === 'conflict') return false;
+    const path = stampName('importacao', this.now());
+    try {
+      await this.folder.write(path, serializeData(this.current));
+    } catch {
+      return false;
+    }
+    this.importBackup = path;
+    this.id = ++DataStore.count;
+    this.update(() => data);
+    await this.flush();
+    return true;
   }
 
   /** Guarda a versão que está na tela em backups/conflito-*.json (uma por episódio de conflito). */

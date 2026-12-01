@@ -403,3 +403,98 @@ legend {
   background: var(--danger-soft);
   color: var(--danger);
 }
+
+/* Atividades e plano */
+.field select {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg);
+  width: 100%;
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.field input[readonly] {
+  color: var(--muted);
+  border-style: dashed;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.choices .field {
+  flex-basis: 100%;
+  margin-bottom: 0;
+}
+
+form details {
+  margin-bottom: 1rem;
+}
+
+.plan {
+  max-width: 48rem;
+  margin-bottom: 1rem;
+}
+
+.warning {
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  background: var(--orange-soft);
+}
+
+.blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0;
+  list-style: none;
+}
+
+.badge {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--orange-soft);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.filters {
+  max-width: 34rem;
+}
+
+.filters .field {
+  font-weight: 600;
+}
+
+.task h4 {
+  margin: 0.25rem 0;
+}
+
+.task details ul {
+  margin: 0.25rem 0 0;
+}
+
+/* Dentro de um item, as linhas de bloco não são itens de cartão. */
+.list li details li {
+  display: list-item;
+}
+
+.kind {
+  display: inline-block;
+  padding: 0 0.5rem;
+  border-radius: 999px;
+  background: var(--orange-soft);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.kind.exam {
+  background: var(--danger-soft);
+  color: var(--danger);
+}

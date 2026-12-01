@@ -9,7 +9,7 @@ const ROTATING = /^studiplan-(\d{8})-\d{6}\.json$/;
 const two = (n: number) => String(n).padStart(2, '0');
 const dayStamp = (d: Date) => `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}`;
 
-export function stampName(prefix: 'studiplan' | 'corrompido' | 'conflito', now: Date): string {
+export function stampName(prefix: 'studiplan' | 'corrompido' | 'conflito' | 'importacao', now: Date): string {
   const time = `${two(now.getHours())}${two(now.getMinutes())}${two(now.getSeconds())}`;
   return `${BACKUP_DIR}/${prefix}-${dayStamp(now)}-${time}.json`;
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { buildAlternatives } from '../src/alternatives';
+import { plan } from '../src/plan';
 import type { DayCapacity } from '../src/capacity';
 import type { Allocation } from '../src/feasibility';
 import type { Deficit, PlanTask } from '../src/types';
@@ -48,5 +49,28 @@ describe('buildAlternatives', () => {
   });
   it('é determinística', () => {
     expect(buildAlternatives(deficits, allocations, week(180), ctx)).toEqual(buildAlternatives(deficits, allocations, week(180), ctx));
+  });
+});
+
+describe('alternativas quando o tempo livre vem picado', () => {
+  const input = (days: number) => ({
+    today: '2026-11-16',
+    nowMinute: 0,
+    days: Array.from({ length: days }, (_, i) => ({ date: `2026-11-${16 + i}`, windows: [{ start: 480, end: 510 }] })),
+    tasks: [task('A', `2026-11-${15 + days}`, 120)],
+    locked: [],
+    settings: { dailyCapMinutes: 240, bufferRatio: 0.2, maxBlocksPerTaskPerDay: 2, granularity: 15 },
+  });
+  it('não sugere reduzir para um tempo que também não caberia', () => {
+    const r = plan(input(3));
+    expect(r.blocks).toEqual([]);
+    expect(r.alternatives.filter((a) => a.kind === 'reduce-scope' || a.kind === 'partial-delivery')).toEqual([]);
+  });
+  it('sugere o que de fato foi colocado', () => {
+    const r = plan(input(1));
+    const placed = r.blocks.reduce((s, b) => s + b.end - b.start, 0);
+    for (const a of r.alternatives.filter((x) => x.kind === 'reduce-scope' || x.kind === 'partial-delivery')) {
+      expect(a.minutes).toBe(placed);
+    }
   });
 });

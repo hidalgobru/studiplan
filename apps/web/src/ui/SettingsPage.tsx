@@ -4,6 +4,7 @@ import { currentPeriod, savePeriod } from '../domain/period';
 import type { DataStore } from '../storage/dataStore';
 import { AvailabilityGrid } from './AvailabilityGrid';
 import { CommitmentSection } from './CommitmentSection';
+import { DataSection } from './DataSection';
 import { PeriodForm } from './PeriodForm';
 import { PlanningLimits } from './PlanningLimits';
 import { useData } from './useData';
@@ -49,6 +50,10 @@ export function SettingsPage({ store }: { store: DataStore }) {
       <section className="narrow">
         <h3>Planejamento</h3>
         <PlanningLimits store={store} />
+      </section>
+      <section className="narrow">
+        <h3>Seus dados</h3>
+        <DataSection store={store} />
       </section>
     </>
   );

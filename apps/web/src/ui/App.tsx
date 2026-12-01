@@ -4,6 +4,7 @@ import type { DataStore } from '../storage/dataStore';
 import { OpeningScreen } from './screens';
 import { Shell } from './Shell';
 import { UnsavedContext, type UnsavedForms } from './unsaved';
+import { useAutoReplan } from './useAutoReplan';
 import { useData } from './useData';
 import { Welcome } from './Welcome';
 
@@ -29,6 +30,7 @@ function useSaveOnLeave(store: DataStore | null, forms: UnsavedForms) {
 /** App com os dados carregados: boas-vindas na primeira vez, depois a navegação. */
 function Opened({ session, store, folderName }: { session: Session; store: DataStore; folderName: string }) {
   const data = useData(store);
+  useAutoReplan(store);
   const chooseFolder = () => session.chooseFolder();
 
   if (data.onboardingCompletedAt === null) {

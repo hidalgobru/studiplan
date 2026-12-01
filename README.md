@@ -4,7 +4,7 @@ Planejamento semanal **realista** para estudantes de graduação.
 
 Ferramentas de tarefas mostram *o que* fazer. O StudiPlan responde também: quanto esforço cada atividade exige, quanto tempo você realmente tem, se a semana está sobrecarregada e como reorganizar quando algo não sai como o planejado.
 
-> **Status:** em desenvolvimento. O motor de planejamento está pronto. O app web já guarda os dados numa pasta sua e cadastra período, matérias, horários de aula, compromissos e horários livres para estudar. Atividades, calendário e progresso ainda estão em construção.
+> **Status:** em desenvolvimento. O motor de planejamento está pronto. O app web já guarda os dados numa pasta sua, cadastra a rotina e as atividades, gera o plano de estudo (em lista), guarda materiais por matéria e exporta e importa os dados. Calendário, marcação do que foi estudado e progresso ainda estão em construção.
 
 ## Princípios
 
@@ -26,13 +26,21 @@ npm run dev     # desenvolvimento: abra o endereço mostrado no Chrome ou no Edg
 npm run build   # gera apps/web/dist/index.html, um arquivo único que abre com dois cliques
 ```
 
+### O que dá para fazer
+
+- **Rotina:** período, matérias com horários de aula, compromissos e uma grade com os horários livres para estudar.
+- **Atividades:** trabalhos, provas, seminários e outros, com prazo e estimativa de horas. O plano é refeito quando algo muda e quando o app é aberto em um novo dia. O que não cabe aparece como falta de tempo, com alternativas.
+- **Materiais:** em cada matéria, arquivos e links. Só PDF, imagem, vídeo e áudio abrem no navegador; os outros tipos são baixados.
+- **Seus dados:** em Configurações, **Exportar** baixa uma cópia e **Importar** substitui os dados (guardando antes os atuais). O arquivo exportado tem dados pessoais e não inclui os materiais.
+
 ### Seus dados
 
 Na primeira vez o app pede uma pasta. Use uma pasta local comum, como `Documentos/StudiPlan`; pastas sincronizadas (OneDrive, Google Drive) podem gerar conflitos.
 
 - `studiplan.json`: os dados. Copie a pasta para levar tudo a outro computador.
 - `backups/studiplan-*.json`: o estado encontrado ao abrir e, depois, no máximo uma cópia a cada 10 minutos. Ficam as 20 mais recentes e a última de cada dia por 30 dias.
-- `backups/conflito-*.json` e `backups/corrompido-*.json`: o que o app preservou antes de reler ou substituir o arquivo. Não são apagados sozinhos.
+- `backups/conflito-*.json`, `backups/corrompido-*.json` e `backups/importacao-*.json`: o que o app preservou antes de reler, substituir ou importar. Não são apagados sozinhos.
+- `materiais/<matéria>/`: cópias dos arquivos anexados. Não entram nos backups.
 
 O app não sobrescreve um arquivo alterado por fora: ele avisa e oferece recarregar. Se escolheu a pasta errada, use **Trocar de pasta** na barra lateral. Nada é enviado para a internet. A cada nova sessão o navegador pede um clique para liberar a pasta.
 
@@ -94,7 +102,10 @@ O seletor de pasta não pode ser automatizado. Em cada navegador (Chrome e Edge)
 5. Salve o período, pule os passos seguintes se quiser. Deve aparecer "Salvo" e uma cópia `studiplan-*.json` em `backups/`.
 6. Abra o mesmo arquivo numa segunda aba: ela deve avisar que o app já está aberto.
 7. Feche tudo, reabra e continue com um clique.
-8. Com F12, confira que o console não mostra erros.
+8. Cadastre uma atividade e confira o plano em **Atividades**.
+9. Em uma matéria, anexe um PDF, uma imagem e um vídeo e abra cada um; anexe um .docx e baixe.
+10. Em Configurações, exporte, mude algo, importe o arquivo e confira que voltou.
+11. Com F12, confira que o console não mostra erros.
 
 ## Estrutura
 
@@ -112,7 +123,7 @@ docs/               proposta do produto e planos de implementação
 
 ## Próximos passos
 
-Atividades com planejamento automático, materiais de estudo, exportar e importar, tela inicial com dia, semana e mês, progresso e publicação do arquivo único.
+Tela inicial com dia, semana e mês, marcar o que foi estudado, dias atípicos, progresso e publicação do arquivo único.
 
 ## Licença
 

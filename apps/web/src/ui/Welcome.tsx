@@ -1,14 +1,17 @@
-// Boas-vindas depois de escolhida a pasta: período → matérias → disponibilidade.
+// Boas-vindas depois de escolhida a pasta: período → matérias → disponibilidade → primeira atividade.
 import { useState, type ReactNode } from 'react';
 import { currentPeriod, savePeriod, type PeriodInput } from '../domain/period';
+import { saveTask, type TaskInput } from '../domain/tasks';
 import type { DataStore } from '../storage/dataStore';
 import { CommitmentSection } from './CommitmentSection';
 import { CoursesPage } from './CoursesPage';
 import { PeriodStep } from './PeriodStep';
+import { PlanSummary } from './PlanSummary';
 import { StoredAvailabilityGrid } from './SettingsPage';
+import { TaskForm } from './TaskForm';
 import { useData } from './useData';
 
-type Step = 'period' | 'courses' | 'availability';
+type Step = 'period' | 'courses' | 'availability' | 'task';
 
 interface WelcomeProps {
   store: DataStore;
@@ -21,7 +24,7 @@ function StepCard(props: { number: number; title: string; formOpen: boolean; onB
   return (
     <main className="opening wide">
       <h1>StudiPlan</h1>
-      <p className="muted">Passo {props.number} de 4</p>
+      <p className="muted">Passo {props.number} de 5</p>
       <h2>{props.title}</h2>
       {props.children}
       {!props.formOpen && (
@@ -82,23 +85,59 @@ export function Welcome({ store, folderName, onChooseFolder }: WelcomeProps) {
     );
   }
 
+  if (step === 'availability') {
+    return (
+      <StepCard
+        number={4}
+        title="Quando você pode estudar?"
+        formOpen={formOpen}
+        onBack={() => go('courses')}
+        next={
+          <button type="button" className="button" onClick={() => go('task')}>
+            {data.availabilityRules.length ? 'Continuar' : 'Pular'}
+          </button>
+        }
+      >
+        <h3>Compromissos</h3>
+        <p>Estágio, academia, consultas… o plano não marca estudo em cima deles.</p>
+        <CommitmentSection store={store} onFormOpen={setFormOpen} />
+        <h3>Horários livres</h3>
+        <StoredAvailabilityGrid store={store} />
+      </StepCard>
+    );
+  }
+
   return (
     <StepCard
-      number={4}
-      title="Quando você pode estudar?"
+      number={5}
+      title="Primeira atividade"
       formOpen={formOpen}
-      onBack={() => go('courses')}
+      onBack={() => go('availability')}
       next={
         <button type="button" className="button" onClick={finish}>
-          {data.availabilityRules.length ? 'Concluir' : 'Pular'}
+          {data.tasks.length ? 'Concluir' : 'Pular'}
         </button>
       }
     >
-      <h3>Compromissos</h3>
-      <p>Estágio, academia, consultas… o plano não marca estudo em cima deles.</p>
-      <CommitmentSection store={store} onFormOpen={setFormOpen} />
-      <h3>Horários livres</h3>
-      <StoredAvailabilityGrid store={store} />
+      {formOpen ? (
+        <TaskForm
+          data={data}
+          taskId={null}
+          onCancel={() => setFormOpen(false)}
+          onSave={(input: TaskInput) => {
+            store.update((d) => saveTask(d, input, null, new Date(), () => crypto.randomUUID()).data);
+            setFormOpen(false);
+          }}
+        />
+      ) : (
+        <>
+          <p>Um trabalho ou uma prova que já está no seu radar. O plano de estudo aparece na hora.</p>
+          {data.tasks.length > 0 && <PlanSummary data={data} howToPaint="Volte ao passo anterior para marcar." />}
+          <button type="button" className="button secondary" onClick={() => setFormOpen(true)}>
+            + Nova atividade
+          </button>
+        </>
+      )}
     </StepCard>
   );
 }
