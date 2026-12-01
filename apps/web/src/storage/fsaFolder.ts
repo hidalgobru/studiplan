@@ -11,17 +11,30 @@ export class FsaFolder implements Folder {
   }
 
   async read(path: string): Promise<string | null> {
+    const file = await this.readFile(path);
+    return file === null ? null : await file.text();
+  }
+
+  async readFile(path: string): Promise<Blob | null> {
     try {
       const { dir, file } = await this.locate(path, false);
       const handle = await dir.getFileHandle(file);
-      return await (await handle.getFile()).text();
+      return await handle.getFile();
     } catch (error) {
       if (isNotFound(error)) return null;
       throw error;
     }
   }
 
-  async write(path: string, content: string): Promise<void> {
+  write(path: string, content: string): Promise<void> {
+    return this.save(path, content);
+  }
+
+  writeFile(path: string, content: Blob): Promise<void> {
+    return this.save(path, content);
+  }
+
+  private async save(path: string, content: string | Blob): Promise<void> {
     const { dir, file } = await this.locate(path, true);
     const handle = await dir.getFileHandle(file, { create: true });
     // O navegador grava num arquivo temporário e só troca pelo definitivo no close().
@@ -37,7 +50,8 @@ export class FsaFolder implements Folder {
 
   async list(dir: string): Promise<string[]> {
     try {
-      const handle = await this.root.getDirectoryHandle(dir);
+      let handle = this.root;
+      for (const part of dir.split('/')) handle = await handle.getDirectoryHandle(part);
       const names: string[] = [];
       for await (const entry of handle.values()) if (entry.kind === 'file') names.push(entry.name);
       return names;

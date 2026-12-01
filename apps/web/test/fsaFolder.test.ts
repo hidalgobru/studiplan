@@ -52,6 +52,20 @@ describe('FsaFolder', () => {
     await folder.write('studiplan.json', '{}');
     expect(calls).toEqual(['createWritable', 'write', 'close']);
   });
+  it('arquivos binários também só são efetivados ao fechar', async () => {
+    const { folder, calls } = fakeDir();
+    await folder.writeFile('x.bin', new Blob(['abc']));
+    expect(calls).toEqual(['createWritable', 'write', 'close']);
+  });
+  it('lista uma subpasta de subpasta', async () => {
+    const leaf = {
+      async *values() {
+        yield { kind: 'file', name: 'a.pdf' };
+      },
+    };
+    const root = { getDirectoryHandle: async () => ({ getDirectoryHandle: async () => leaf }) };
+    expect(await new FsaFolder(root as unknown as FileSystemDirectoryHandle).list('materiais/Cálculo')).toEqual(['a.pdf']);
+  });
   it('descarta a escrita que falhou', async () => {
     const { folder, calls } = fakeDir({ writeError: new Error('disco cheio') });
     await expect(folder.write('studiplan.json', '{}')).rejects.toThrow('disco cheio');

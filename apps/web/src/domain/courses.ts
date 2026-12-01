@@ -60,9 +60,10 @@ export function saveCourse(data: AppData, input: CourseInput, courseId: string |
   };
 }
 
-/** Com atividades ligadas a ela, a matéria é arquivada (o histórico continua fazendo sentido). */
+/** Com atividades ou materiais, a matéria é arquivada (o histórico e as referências continuam fazendo sentido). */
 export function removeCourse(data: AppData, courseId: string, now: Date): AppData {
-  const used = data.tasks.some((t) => t.courseId === courseId);
+  const used =
+    data.tasks.some((t) => t.courseId === courseId) || data.courses.some((c) => c.id === courseId && c.materials.length > 0);
   return {
     ...data,
     courses: used
