@@ -837,7 +837,7 @@ form details {
 }
 
 .progress-cap-label {
-  margin: 0.5rem 0 1.5rem;
+  margin: 0.5rem 0 2.25rem;
 }
 
 .progress-dash {
@@ -873,14 +873,15 @@ form details {
   position: relative;
   display: flex;
   flex-direction: column-reverse;
-  gap: 2px;
   align-items: center;
   height: 100%;
   min-height: 0;
 }
 
+/* O separador fica dentro da altura: um gap faria a coluna passar do valor real. */
 .progress-part {
   width: min(100%, 2.5rem);
+  border-top: 2px solid var(--surface);
 }
 
 .progress-part:last-child {
@@ -892,9 +893,11 @@ form details {
   z-index: 1;
   padding: 0 0.15rem;
   background: var(--surface);
-  font-size: 0.75rem;
-  line-height: 1.3;
-  white-space: nowrap;
+  width: max-content;
+  max-width: 100%;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  text-align: center;
 }
 
 .progress-days {
@@ -940,5 +943,18 @@ form details {
 @media (max-width: 30rem) {
   .progress-pair {
     grid-template-columns: 1fr;
+  }
+
+  .progress .card {
+    padding: 0.75rem 0.5rem;
+  }
+
+  .progress-plot,
+  .progress-days {
+    gap: 0.25rem;
+  }
+
+  .progress-days {
+    font-size: 0.65rem;
   }
 }
