@@ -75,6 +75,10 @@ describe('grade de disponibilidade', () => {
     await userEvent.keyboard(' ');
     expect(store.data.availabilityRules).toEqual([{ weekday: 2, start: 390, end: 420 }]);
   });
+  it('explica que um clique basta', () => {
+    setup();
+    expect(document.body.textContent).toContain('Clique para marcar ou desmarcar; arraste para marcar vários de uma vez.');
+  });
   it('mostra o total livre', async () => {
     setup({ availabilityRules: [{ weekday: 1, start: 480, end: 1320 }] });
     expect(document.body.textContent).toContain('14 h livres por semana');
