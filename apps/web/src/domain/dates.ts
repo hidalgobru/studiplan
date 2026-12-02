@@ -26,7 +26,10 @@ export function formatDuration(minutes: number): string {
   return rest ? `${hours} h ${String(rest).padStart(2, '0')}` : `${hours} h`;
 }
 
-export const addDays = (date: string, n: number): string => new Date(utc(date) + n * 86_400_000).toISOString().slice(0, 10);
+/** 0 = domingo. */
+export const weekdayOfDate = (date: string): number => new Date(utc(date)).getUTCDay();
+
+export const addDays =(date: string, n: number): string => new Date(utc(date) + n * 86_400_000).toISOString().slice(0, 10);
 
 export function startOfWeek(date: string): string {
   const weekday = new Date(utc(date)).getUTCDay();
