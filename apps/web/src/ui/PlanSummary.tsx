@@ -2,7 +2,7 @@
 import type { AppData } from '../data/schema';
 import { formatClock, todayOf } from '../domain/clock';
 import { formatDay, formatDuration } from '../domain/dates';
-import { computePlan } from '../domain/planning';
+import { computePlan, shortageText } from '../domain/planning';
 import { hasStudyTime } from '../domain/weekGrid';
 
 interface PlanSummaryProps {
@@ -29,6 +29,7 @@ export function PlanSummary({ data, taskId, howToPaint = 'Marque em Configuraç�
       (taskId === undefined || b.taskId === taskId) &&
       (b.date > today || (b.date === today && b.end > minute)),
   );
+  const shortage = shortageText(data, result, now);
   const deferred = result.deferred.filter((d) => taskId === undefined || d.taskId === taskId);
 
   // Sem horário nenhum, as contas de falta de tempo só repetiriam o mesmo problema.
@@ -52,7 +53,7 @@ export function PlanSummary({ data, taskId, howToPaint = 'Marque em Configuraç�
   return (
     <div className="card plan">
       {/* Sem nenhum horário, "comporta tudo" não quer dizer nada. */}
-      {(!noRoom || result.deficits.length > 0 || open.size === 0) && <p>{result.summary}</p>}
+      {(!noRoom || result.deficits.length > 0 || open.size === 0) && <p>{shortage.summary}</p>}
       {result.issues.length > 0 && (
         <ul>
           {result.issues.map((issue, i) => (
@@ -62,11 +63,13 @@ export function PlanSummary({ data, taskId, howToPaint = 'Marque em Configuraç�
       )}
       {result.deficits.length > 0 && (
         <div className="warning">
-          <ul>
-            {result.deficits.map((d) => (
-              <li key={d.taskId}>{d.reason}</li>
-            ))}
-          </ul>
+          {shortage.lines.length > 0 && (
+            <ul>
+              {shortage.lines.map((d) => (
+                <li key={d.taskId}>{d.reason}</li>
+              ))}
+            </ul>
+          )}
           <h4>O que você pode fazer</h4>
           <ul>
             {result.alternatives.map((a, i) => (

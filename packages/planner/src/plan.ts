@@ -4,22 +4,21 @@ import { placeBlocks } from './distribute';
 import { allocateByDeadline } from './feasibility';
 import { normalizeInput } from './normalize';
 import { orderTasks } from './order';
-import { compareDates, formatDayMonth, formatMinutes, weekdayName } from './time';
+import { compareDates, formatDue, formatMinutes } from './time';
 import type { Block, Deficit, Issue, PlanDiff, PlanInput, PlanResult, PlanTask } from './types';
 import { validateInput } from './validate';
 
-const when = (t: PlanTask): string => `"${t.title}" (${weekdayName(t.dueDate)}, ${formatDayMonth(t.dueDate)})`;
+const due = (t: PlanTask): string => formatDue(t.dueDate, t.dueMinute);
 
 function summarize(taskCount: number, deficits: Deficit[], tasksById: Map<string, PlanTask>): string {
   if (taskCount === 0) return 'Nenhuma atividade pendente para planejar.';
   if (deficits.length === 0) return 'Seu planejamento comporta todas as atividades dentro da sua disponibilidade.';
   const total = deficits.reduce((s, d) => s + d.missingMinutes, 0);
-  const names = deficits.map((d) => when(tasksById.get(d.taskId)!));
-  const affected =
-    names.length === 1
-      ? `A atividade ${names[0]} é a afetada.`
-      : `As atividades ${names.slice(0, -1).join(', ')} e ${names.at(-1)} são as afetadas.`;
-  return `Faltam ${formatMinutes(total)} para cumprir os prazos. ${affected}`;
+  const lacking = `Falta lugar para ${formatMinutes(total)} de estudo`;
+  const affected = deficits.map((d) => tasksById.get(d.taskId)!);
+  if (affected.length === 1) return `${lacking} de "${affected[0]!.title}" antes do prazo (${due(affected[0]!)}).`;
+  const names = affected.map((t) => `"${t.title}" (${due(t)})`);
+  return `${lacking} antes dos prazos de ${names.slice(0, -1).join(', ')} e ${names.at(-1)}.`;
 }
 
 function emptyResult(issues: Issue[], summary: string): PlanResult {
@@ -70,7 +69,7 @@ function planNormalized(raw: PlanInput): PlanResult {
 
   const capacity = buildCapacity(input, ctx.horizonDays);
   if (tasks.length > 0 && capacity.every((d) => d.netMinutes === 0)) {
-    issues.push({ code: 'no-availability', message: 'Não há nenhum horário disponível no período planejado.' });
+    issues.push({ code: 'no-availability', message: `Nenhum horário livre nos próximos ${ctx.horizonDays} dias.` });
   }
 
   // Alocação por prazo sobre o problema COMPLETO; os blocos do plano anterior são reivindicados na colocação.
@@ -106,7 +105,7 @@ function planNormalized(raw: PlanInput): PlanResult {
       parts.push(
         isOverdue(a.task, ctx)
           ? 'a atividade está atrasada e não há horas livres suficientes no período planejado'
-          : `não há horas livres suficientes até o prazo (${when(a.task)})`,
+          : `não há horas livres suficientes até o prazo (${due(a.task)})`,
       );
     }
     if (fragmented > 0) parts.push('parte do tempo não coube nos intervalos livres (blocos curtos ou limite por dia)');
@@ -114,7 +113,7 @@ function planNormalized(raw: PlanInput): PlanResult {
       taskId: a.task.id,
       missingMinutes,
       dueDate: a.task.dueDate,
-      reason: `Faltam ${formatMinutes(missingMinutes)} para "${a.task.title}": ${parts.join('; ')}.`,
+      reason: `Falta lugar para ${formatMinutes(missingMinutes)} de estudo de "${a.task.title}": ${parts.join('; ')}.`,
     });
   }
 

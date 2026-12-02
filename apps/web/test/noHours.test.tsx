@@ -28,7 +28,7 @@ describe('sem horários marcados', () => {
     open();
     press('Atividades');
     expect(text()).toContain('Você ainda não marcou horários para estudar.');
-    expect(text()).not.toMatch(/Faltam|O que você pode fazer|Não há nenhum horário/);
+    expect(text()).not.toMatch(/Falta lugar|O que você pode fazer|Nenhum horário livre/);
     press('Marcar horários');
     expect(document.activeElement).toBe(screen.getByRole('heading', { level: 3, name: 'Horários para estudar' }));
   });

@@ -2,7 +2,9 @@
 import { expandAvailability, plan, subtractWindows, type Block, type PlanInput, type PlanResult } from '@studiplan/planner';
 import type { AppData, StoredBlock } from '../data/schema';
 import { todayOf } from './clock';
+import { addDays } from './dates';
 import { doneMinutes } from './tasks';
+import { busyOn, freeOn } from './weekGrid';
 
 const MIN_BLOCK = 30;
 const MAX_BLOCK = 120;
@@ -115,4 +117,33 @@ export function planSignature(data: AppData): string {
     data.availabilityExceptions,
     data.settings,
   ]);
+}
+
+/** Por que não há lugar até o prazo, olhando só o que a pessoa marcou e os compromissos. */
+export function shortageCause(data: AppData, taskId: string, now: Date): string {
+  const task = data.tasks.find((t) => t.id === taskId);
+  if (!task) return '';
+  const { today, nowMinute } = momentOf(now);
+  if (task.dueDate < today || (task.dueDate === today && task.dueMinute <= nowMinute)) return 'A atividade está atrasada.';
+  let marked = false;
+  for (let date = today; date <= task.dueDate; date = addDays(date, 1)) {
+    const outside = [
+      { start: 0, end: date === today ? nowMinute : 0 },
+      { start: date === task.dueDate ? task.dueMinute : 1440, end: 1440 },
+    ].filter((w) => w.end > w.start);
+    const free = subtractWindows(freeOn(data, date), outside);
+    if (free.length === 0) continue;
+    marked = true;
+    if (subtractWindows(free, busyOn(data, date)).length > 0) {
+      return 'Os horários livres até lá não bastam, considerando o limite diário, a folga e as outras atividades.';
+    }
+  }
+  return marked ? 'Seus horários marcados até lá estão ocupados por compromissos.' : 'Você não marcou horários para estudar até lá.';
+}
+
+/** O resumo do plano; com uma só atividade afetada, já traz o motivo e dispensa a lista. */
+export function shortageText(data: AppData, result: PlanResult, now: Date): { summary: string; lines: PlanResult['deficits'] } {
+  const [only, ...rest] = result.deficits;
+  if (!only || rest.length > 0) return { summary: result.summary, lines: result.deficits };
+  return { summary: `${result.summary} ${shortageCause(data, only.taskId, now)}`, lines: [] };
 }

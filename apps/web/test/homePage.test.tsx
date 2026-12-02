@@ -105,6 +105,6 @@ describe('início', () => {
     cleanup();
     open({ blocks: [], tasks: [task('Enorme', { estimatedMinutes: 60_000, dueDate: inDays(2) })] });
     expect(screen.getByRole('button', { name: 'Ver alternativas' })).toBeTruthy();
-    expect(text()).toMatch(/Faltam .* para cumprir os prazos/);
+    expect(text()).toMatch(/Falta lugar para .* de estudo/);
   });
 });

@@ -3,7 +3,7 @@ import { pendingBlocks } from '../domain/blocks';
 import { upcomingEvents } from '../domain/calendar';
 import { formatClock, todayOf } from '../domain/clock';
 import { countdown, formatDay } from '../domain/dates';
-import { computePlan } from '../domain/planning';
+import { computePlan, shortageText } from '../domain/planning';
 import { KIND_LABEL } from '../domain/tasks';
 import { hasStudyTime } from '../domain/weekGrid';
 import type { DataStore } from '../storage/dataStore';
@@ -72,7 +72,7 @@ export function HomePage({ store, onOpenSettings }: { store: DataStore; onOpenSe
       )}
       {painted && result.deficits.length > 0 && (
         <div role="alert" className="warning">
-          {result.summary}{' '}
+          {shortageText(data, result, now).summary}{' '}
           <button type="button" className="button secondary" onClick={() => setAlternatives(true)}>
             Ver alternativas
           </button>

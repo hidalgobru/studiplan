@@ -1,6 +1,6 @@
 import type { DayCapacity, PlanContext } from './capacity';
 import type { Allocation } from './feasibility';
-import { compareDates, formatDayMonth, formatMinutes, weekdayName } from './time';
+import { compareDates, formatDayMonth, formatDueTime, formatMinutes, weekdayName } from './time';
 import type { Alternative, DateStr, Deficit } from './types';
 
 const byId = <T extends { taskId: string }>(a: T, b: T): number => (a.taskId < b.taskId ? -1 : a.taskId > b.taskId ? 1 : 0);
@@ -19,6 +19,12 @@ export function buildAlternatives(
   const effDue = (d: DateStr): DateStr => (compareDates(d, ctx.today) < 0 ? ctx.today : d);
   const lastDue = deficits.map((d) => effDue(d.dueDate)).sort(compareDates).at(-1)!;
 
+  // Prazo já vencido virou "hoje" em lastDue e não leva horário.
+  const lastMinutes = allocations
+    .filter((a) => a.task.dueDate === lastDue && deficits.some((d) => d.taskId === a.task.id))
+    .map((a) => a.task.dueMinute);
+  const until = `${label(lastDue)}${lastMinutes.length ? formatDueTime(Math.max(...lastMinutes)) : ''}`;
+
   const reserve = capacity
     .filter((d) => compareDates(d.date, lastDue) <= 0)
     .reduce((s, d) => s + (d.rawMinutes - d.netMinutes), 0);
@@ -30,7 +36,7 @@ export function buildAlternatives(
   }
   out.push({
     kind: 'free-time', minutes: total,
-    description: `Liberar mais ${formatMinutes(total)} na sua agenda até ${label(lastDue)} para cumprir todos os prazos.`,
+    description: `Liberar mais ${formatMinutes(total)} na sua agenda até ${until}.`,
   });
 
   for (const d of [...deficits].sort(byId)) {

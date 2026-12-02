@@ -45,7 +45,7 @@ describe('tela de alternativas', () => {
     const store = open();
     press('Ver alternativas');
     expect(screen.getByRole('heading', { level: 3, name: 'Alternativas' })).toBeTruthy();
-    expect(text()).toMatch(/Faltam .* para "Projeto"/);
+    expect(text()).toMatch(/Falta lugar para .* de estudo de "Projeto"/);
     expect(screen.queryByRole('button', { name: /Entregar só parte/ })).toBeNull();
     press('Aplicar redução de Projeto');
     expect(store.data.tasks[0]!.estimatedMinutes).toBeLessThan(6000);

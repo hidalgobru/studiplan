@@ -90,7 +90,7 @@ describe('nova atividade', () => {
     expect(text()).toContain('Você ainda não marcou horários para estudar.');
     expect(screen.getByRole('button', { name: 'Marcar horários' })).toBeTruthy();
     expect(text()).not.toContain('comporta todas');
-    expect(text()).not.toMatch(/Faltam|ficam para depois/);
+    expect(text()).not.toMatch(/Falta lugar|ficam para depois/);
   });
   it('com falta de tempo, mostra o que falta e as saídas', async () => {
     await open();
@@ -99,7 +99,7 @@ describe('nova atividade', () => {
     await pick('Outro valor');
     fill('Horas de estudo', '200');
     await click('Salvar e planejar');
-    expect(text()).toMatch(/Faltam .* para "Projeto"/);
+    expect(text()).toMatch(/Falta lugar para .* de estudo de "Projeto"/);
     expect(text()).toContain('O que você pode fazer');
     expect(text()).not.toContain('comporta todas');
   });

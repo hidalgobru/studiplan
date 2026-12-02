@@ -4,7 +4,7 @@ exports[`plan — cenário dourado 11 h para 8 h > saída completa versionada (s
 {
   "alternatives": [
     {
-      "description": "Liberar mais 3 h na sua agenda até sexta-feira (20/11) para cumprir todos os prazos.",
+      "description": "Liberar mais 3 h na sua agenda até sexta-feira (20/11).",
       "kind": "free-time",
       "minutes": 180,
     },
@@ -70,12 +70,12 @@ exports[`plan — cenário dourado 11 h para 8 h > saída completa versionada (s
     {
       "dueDate": "2026-11-20",
       "missingMinutes": 180,
-      "reason": "Faltam 3 h para "Lista": não há horas livres suficientes até o prazo ("Lista" (sexta-feira, 20/11)).",
+      "reason": "Falta lugar para 3 h de estudo de "Lista": não há horas livres suficientes até o prazo (sexta-feira, 20/11).",
       "taskId": "Lista",
     },
   ],
   "issues": [],
   "noMargin": [],
-  "summary": "Faltam 3 h para cumprir os prazos. A atividade "Lista" (sexta-feira, 20/11) é a afetada.",
+  "summary": "Falta lugar para 3 h de estudo de "Lista" antes do prazo (sexta-feira, 20/11).",
 }
 `;

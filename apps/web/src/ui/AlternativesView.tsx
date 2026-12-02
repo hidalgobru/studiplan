@@ -1,5 +1,5 @@
 import type { Alternative } from '@studiplan/planner';
-import { computePlan } from '../domain/planning';
+import { computePlan, shortageText } from '../domain/planning';
 import { applyAlternative } from '../domain/tasks';
 import type { DataStore } from '../storage/dataStore';
 import { useData } from './useData';
@@ -13,6 +13,7 @@ interface AlternativesViewProps {
 export function AlternativesView({ store, onBack, onOpenSettings }: AlternativesViewProps) {
   const data = useData(store);
   const result = computePlan(data, new Date());
+  const shortage = shortageText(data, result, new Date());
   const title = (taskId?: string) => data.tasks.find((t) => t.id === taskId)?.title ?? '';
   const apply = (alt: Alternative) => store.update((d) => applyAlternative(d, alt, new Date(), () => crypto.randomUUID()));
 
@@ -52,11 +53,15 @@ export function AlternativesView({ store, onBack, onOpenSettings }: Alternatives
         <p role="status">Tudo cabe na sua disponibilidade.</p>
       ) : (
         <>
-          <ul className="warning">
-            {result.deficits.map((d) => (
-              <li key={d.taskId}>{d.reason}</li>
-            ))}
-          </ul>
+          {shortage.lines.length === 0 ? (
+            <p className="warning">{shortage.summary}</p>
+          ) : (
+            <ul className="warning">
+              {shortage.lines.map((d) => (
+                <li key={d.taskId}>{d.reason}</li>
+              ))}
+            </ul>
+          )}
           <p>O app não escolhe por você. Ao aplicar, a atividade muda e o plano é refeito.</p>
           <ul className="list">
             {result.alternatives.map((alt, i) => (

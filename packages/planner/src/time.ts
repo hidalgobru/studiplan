@@ -55,6 +55,17 @@ export function formatDayMonth(date: DateStr): string {
   return `${date.slice(8, 10)}/${date.slice(5, 7)}`;
 }
 
+/** "terça-feira, 08/12 às 19:15"; prazo no fim do dia (1440) sai sem hora. */
+export function formatDue(date: DateStr, minute: Minutes): string {
+  return `${weekdayName(date)}, ${formatDayMonth(date)}${formatDueTime(minute)}`;
+}
+
+export function formatDueTime(minute: Minutes): string {
+  if (minute >= 1440) return '';
+  const two = (n: number) => String(n).padStart(2, '0');
+  return ` às ${two(Math.floor(minute / 60))}:${two(minute % 60)}`;
+}
+
 /** 180 → "3 h", 90 → "1 h 30 min", 45 → "45 min" */
 export function formatMinutes(m: Minutes): string {
   const h = Math.floor(m / 60);
