@@ -4,7 +4,7 @@ Planejamento semanal **realista** para estudantes de graduação.
 
 Ferramentas de tarefas mostram *o que* fazer. O StudiPlan responde também: quanto esforço cada atividade exige, quanto tempo você realmente tem, se a semana está sobrecarregada e como reorganizar quando algo não sai como o planejado.
 
-> **Status:** em desenvolvimento. O motor de planejamento está pronto. O app web já guarda os dados numa pasta sua, cadastra a rotina e as atividades, gera o plano de estudo, mostra tudo no Início (dia, semana e mês), registra o que foi estudado, guarda materiais por matéria e exporta e importa os dados. Progresso ainda está em construção.
+> **Status:** em desenvolvimento. O motor de planejamento está pronto. O app web já guarda os dados numa pasta sua, cadastra a rotina e as atividades, gera o plano de estudo, mostra tudo no Início (dia, semana e mês), registra o que foi estudado, guarda materiais por matéria e exporta e importa os dados. A aba Progresso mostra o estudo da semana, o andamento das atividades e os próximos dias em gráficos.
 
 ## Princípios
 
@@ -110,7 +110,8 @@ O seletor de pasta não pode ser automatizado. Em cada navegador (Chrome e Edge)
 10. Em Configurações, exporte, mude algo, importe o arquivo e confira que voltou.
 11. No Início, marque um bloco como feito e desfaça; use **Não consegui** e desfaça; troque entre Dia, Semana e Mês.
 12. Em Configurações, marque um horário clicando e outro arrastando; salve só nesta semana, avance uma semana e confira; use **Voltar à rotina**.
-13. Com F12, confira que o console não mostra erros.
+13. Em Progresso, confira os quatro quadros, passe o mouse numa coluna, abra **Ver em tabela** e estreite a janela.
+14. Com F12, confira que o console não mostra erros.
 
 ## Estrutura
 
@@ -126,7 +127,7 @@ docs/               proposta do produto
 
 ## Próximos passos
 
-Progresso e publicação do arquivo único.
+Publicação do arquivo único.
 
 ## Licença
 
