@@ -3,24 +3,25 @@ import type { AppData } from '../data/schema';
 import { formatClock, todayOf } from '../domain/clock';
 import { formatDay, formatDuration } from '../domain/dates';
 import { computePlan } from '../domain/planning';
+import { hasStudyTime } from '../domain/weekGrid';
 
 interface PlanSummaryProps {
   data: AppData;
   taskId?: string;
   /** Onde a pessoa marca os horários, a partir da tela em que está. */
   howToPaint?: string;
+  onMarkHours?(): void;
 }
 
 /** Com `taskId`, a lista de blocos é só dessa atividade; os avisos continuam sendo os do plano inteiro. */
-export function PlanSummary({ data, taskId, howToPaint = 'Marque em Configurações.' }: PlanSummaryProps) {
+export function PlanSummary({ data, taskId, howToPaint = 'Marque em Configurações.', onMarkHours }: PlanSummaryProps) {
   const now = new Date();
   const today = todayOf(now);
   const minute = now.getHours() * 60 + now.getMinutes();
   const result = computePlan(data, now);
   const titles = new Map(data.tasks.map((t) => [t.id, t.title]));
   const open = new Set(data.tasks.filter((t) => t.status === 'open').map((t) => t.id));
-  const painted = data.availabilityRules.length > 0 || data.availabilityExceptions.some((e) => e.kind === 'extra');
-  const noRoom = !painted || result.issues.some((i) => i.code === 'no-availability');
+  const noRoom = result.issues.some((i) => i.code === 'no-availability');
   const blocks = data.blocks.filter(
     (b) =>
       b.status !== 'done' &&
@@ -30,9 +31,26 @@ export function PlanSummary({ data, taskId, howToPaint = 'Marque em Configuraç�
   );
   const deferred = result.deferred.filter((d) => taskId === undefined || d.taskId === taskId);
 
+  // Sem horário nenhum, as contas de falta de tempo só repetiriam o mesmo problema.
+  if (open.size > 0 && !hasStudyTime(data, today)) {
+    return (
+      <div className="card plan">
+        <p className="warning">
+          Você ainda não marcou horários para estudar.{' '}
+          {onMarkHours ? (
+            <button type="button" className="button secondary" onClick={onMarkHours}>
+              Marcar horários
+            </button>
+          ) : (
+            howToPaint
+          )}
+        </p>
+      </div>
+    );
+  }
+
   return (
     <div className="card plan">
-      {open.size > 0 && !painted && <p className="warning">Você ainda não marcou horários para estudar. {howToPaint}</p>}
       {/* Sem nenhum horário, "comporta tudo" não quer dizer nada. */}
       {(!noRoom || result.deficits.length > 0 || open.size === 0) && <p>{result.summary}</p>}
       {result.issues.length > 0 && (

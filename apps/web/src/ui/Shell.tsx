@@ -16,12 +16,19 @@ export function Shell({ store, folderName, onChooseFolder, ...actions }: ShellPr
   const [section, setSection] = useState<Section>('Início');
   /** Aumenta a cada "+ Nova atividade": a tela recomeça já com o formulário aberto. */
   const [newTask, setNewTask] = useState(0);
+  /** Configurações aberta por um atalho de "Marcar horários": rola até a grade. */
+  const [focusHours, setFocusHours] = useState(false);
   const forms = useUnsavedForms();
   const [pending, setPending] = useState<(() => unknown) | null>(null);
   const guard = (action: () => unknown) => {
     if (forms?.size) setPending(() => action);
     else void action();
   };
+  const openHours = () =>
+    guard(() => {
+      setSection('Configurações');
+      setFocusHours(true);
+    });
   return (
     <div className="shell">
       <aside className="sidebar">
@@ -45,6 +52,7 @@ export function Shell({ store, folderName, onChooseFolder, ...actions }: ShellPr
                 guard(() => {
                   setSection(name);
                   setNewTask(0);
+                  setFocusHours(false);
                 })
               }>
               {name}
@@ -80,10 +88,10 @@ export function Shell({ store, folderName, onChooseFolder, ...actions }: ShellPr
         )}
         <main key={store.id}>
           <h2>{section}</h2>
-          {section === 'Atividades' && <TasksPage key={newTask} store={store} startNew={newTask > 0} />}
+          {section === 'Atividades' && <TasksPage key={newTask} store={store} startNew={newTask > 0} onOpenSettings={openHours} />}
           {section === 'Matérias' && <CoursesPage store={store} />}
-          {section === 'Configurações' && <SettingsPage store={store} />}
-          {section === 'Início' && <HomePage store={store} onOpenSettings={() => guard(() => setSection('Configurações'))} />}
+          {section === 'Configurações' && <SettingsPage store={store} focusHours={focusHours} />}
+          {section === 'Início' && <HomePage store={store} onOpenSettings={openHours} />}
           {section === 'Progresso' && <p>Em construção.</p>}
         </main>
       </div>

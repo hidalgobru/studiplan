@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { setFree } from '../domain/availability';
 import { todayOf } from '../domain/clock';
 import { currentPeriod, savePeriod } from '../domain/period';
@@ -24,8 +25,14 @@ export function StoredAvailabilityGrid({ store }: { store: DataStore }) {
   );
 }
 
-export function SettingsPage({ store }: { store: DataStore }) {
+export function SettingsPage({ store, focusHours = false }: { store: DataStore; focusHours?: boolean }) {
   const data = useData(store);
+  const hours = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!focusHours) return;
+    hours.current?.scrollIntoView?.({ block: 'start' });
+    hours.current?.focus();
+  }, [focusHours]);
   const period = currentPeriod(data);
   return (
     <>
@@ -45,7 +52,9 @@ export function SettingsPage({ store }: { store: DataStore }) {
         <CommitmentSection store={store} />
       </section>
       <section>
-        <h3>Horários para estudar</h3>
+        <h3 ref={hours} tabIndex={-1}>
+          Horários para estudar
+        </h3>
         <WeekPlanner store={store} />
       </section>
       <section className="narrow">

@@ -85,7 +85,7 @@ function TaskItem({ data, task, store, onEdit }: ItemProps) {
   );
 }
 
-export function TasksPage({ store, startNew }: { store: DataStore; startNew?: boolean }) {
+export function TasksPage({ store, startNew, onOpenSettings }: { store: DataStore; startNew?: boolean; onOpenSettings(): void }) {
   const data = useData(store);
   // null = formulário fechado; { id: null } = atividade nova
   const [editing, setEditing] = useState<{ id: string | null } | null>(startNew ? { id: null } : null);
@@ -115,7 +115,7 @@ export function TasksPage({ store, startNew }: { store: DataStore; startNew?: bo
     return (
       <>
         <p role="status">Atividade salva.</p>
-        <PlanSummary data={data} taskId={savedId} />
+        <PlanSummary data={data} taskId={savedId} onMarkHours={onOpenSettings} />
         <button type="button" className="button secondary" onClick={() => setSavedId(null)}>
           Ver todas as atividades
         </button>
@@ -137,7 +137,7 @@ export function TasksPage({ store, startNew }: { store: DataStore; startNew?: bo
 
   return (
     <>
-      <PlanSummary data={data} />
+      <PlanSummary data={data} onMarkHours={onOpenSettings} />
       <div className="row filters">
         <label className="field">
           Filtrar por matéria

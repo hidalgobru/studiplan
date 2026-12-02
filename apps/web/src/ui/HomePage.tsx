@@ -5,6 +5,7 @@ import { formatClock, todayOf } from '../domain/clock';
 import { countdown, formatDay } from '../domain/dates';
 import { computePlan } from '../domain/planning';
 import { KIND_LABEL } from '../domain/tasks';
+import { hasStudyTime } from '../domain/weekGrid';
 import type { DataStore } from '../storage/dataStore';
 import { AlternativesView } from './AlternativesView';
 import { BlockCard, type BlockActions } from './BlockCard';
@@ -46,7 +47,7 @@ export function HomePage({ store, onOpenSettings }: { store: DataStore; onOpenSe
   const [alternatives, setAlternatives] = useState(false);
   const result = computePlan(data, now);
   const hasOpen = data.tasks.some((t) => t.status === 'open');
-  const painted = data.availabilityRules.length > 0 || data.availabilityExceptions.some((e) => e.kind === 'extra');
+  const painted = hasStudyTime(data, todayOf(now));
   const pending = pendingBlocks(data, now);
   const titles = new Map(data.tasks.map((t) => [t.id, t.title]));
   const actions: BlockActions = {
@@ -65,11 +66,11 @@ export function HomePage({ store, onOpenSettings }: { store: DataStore; onOpenSe
         <div role="alert" className="warning">
           Você ainda não marcou horários para estudar.{' '}
           <button type="button" className="button secondary" onClick={onOpenSettings}>
-            Ir para Configurações
+            Marcar horários
           </button>
         </div>
       )}
-      {result.deficits.length > 0 && (
+      {painted && result.deficits.length > 0 && (
         <div role="alert" className="warning">
           {result.summary}{' '}
           <button type="button" className="button secondary" onClick={() => setAlternatives(true)}>
