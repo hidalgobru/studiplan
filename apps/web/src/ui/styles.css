@@ -335,6 +335,33 @@ legend {
   background: var(--purple);
 }
 
+.cell.changed {
+  outline: 2px solid var(--orange);
+  outline-offset: -1px;
+}
+
+.cell[aria-disabled='true'] {
+  cursor: default;
+}
+
+.week-nav {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.week-nav h4 {
+  margin: 0;
+  min-width: 8rem;
+  text-align: center;
+}
+
+.unsaved-grid {
+  border-color: var(--orange);
+  background: var(--orange-soft);
+}
+
 .cell:disabled {
   border-color: var(--border);
   background: repeating-linear-gradient(45deg, #d9d3c6, #d9d3c6 4px, #e9e3d7 4px, #e9e3d7 8px);

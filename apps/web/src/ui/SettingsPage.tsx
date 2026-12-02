@@ -8,8 +8,9 @@ import { DataSection } from './DataSection';
 import { PeriodForm } from './PeriodForm';
 import { PlanningLimits } from './PlanningLimits';
 import { useData } from './useData';
+import { WeekPlanner } from './WeekPlanner';
 
-/** A grade ligada ao store; usada aqui e nas boas-vindas. */
+/** A grade da rotina ligada ao store, gravando a cada clique; usada nas boas-vindas. */
 export function StoredAvailabilityGrid({ store }: { store: DataStore }) {
   const data = useData(store);
   return (
@@ -45,7 +46,7 @@ export function SettingsPage({ store }: { store: DataStore }) {
       </section>
       <section>
         <h3>Horários para estudar</h3>
-        <StoredAvailabilityGrid store={store} />
+        <WeekPlanner store={store} />
       </section>
       <section className="narrow">
         <h3>Planejamento</h3>

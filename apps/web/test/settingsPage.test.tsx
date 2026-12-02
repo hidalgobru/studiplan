@@ -79,9 +79,12 @@ describe('configurações', () => {
     expect(screen.getByText('Marque ao menos um dia.')).toBeTruthy();
     expect(store.data.commitments).toEqual([]);
   });
-  it('pintar na grade grava a disponibilidade', async () => {
+  it('pintar na grade grava a disponibilidade ao salvar para todas as semanas', async () => {
     const store = setup();
-    await click('segunda, 08:00 às 08:30');
+    const monday = screen.getAllByRole('button').find((b) => /^segunda, \d\d\/\d\d, 08:00 às 08:30$/.test(b.getAttribute('aria-label') ?? ''))!;
+    await userEvent.click(monday);
+    expect(store.data.availabilityRules).toEqual([]);
+    await click('Salvar para todas as semanas');
     expect(store.data.availabilityRules).toEqual([{ weekday: 1, start: 480, end: 510 }]);
   });
   it('ajustes do planejamento são convertidos', async () => {
