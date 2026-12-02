@@ -4,7 +4,7 @@ Planejamento semanal **realista** para estudantes de graduação.
 
 Ferramentas de tarefas mostram *o que* fazer. O StudiPlan responde também: quanto esforço cada atividade exige, quanto tempo você realmente tem, se a semana está sobrecarregada e como reorganizar quando algo não sai como o planejado.
 
-> **Status:** em desenvolvimento. O motor de planejamento está pronto. O app web já guarda os dados numa pasta sua, cadastra a rotina e as atividades, gera o plano de estudo, mostra tudo no Início (dia, semana e mês), registra o que foi estudado, guarda materiais por matéria e exporta e importa os dados. Dias atípicos e progresso ainda estão em construção.
+> **Status:** em desenvolvimento. O motor de planejamento está pronto. O app web já guarda os dados numa pasta sua, cadastra a rotina e as atividades, gera o plano de estudo, mostra tudo no Início (dia, semana e mês), registra o que foi estudado, guarda materiais por matéria e exporta e importa os dados. Progresso ainda está em construção.
 
 ## Princípios
 
@@ -28,7 +28,7 @@ npm run build   # gera apps/web/dist/index.html, um arquivo único que abre com 
 
 ### O que dá para fazer
 
-- **Rotina:** período, matérias com horários de aula, compromissos e uma grade com os horários livres para estudar.
+- **Rotina:** período, matérias com horários de aula, compromissos e os horários para estudar, marcados semana a semana (com setas para ir e voltar) e salvos só naquela semana ou para todas as semanas. **Voltar à rotina** desfaz os ajustes de uma semana.
 - **Atividades:** trabalhos, provas, seminários e outros, com prazo e estimativa de horas. O plano é refeito quando algo muda e quando o app é aberto em um novo dia. O que não cabe aparece como falta de tempo, com alternativas.
 - **Início:** próximos eventos (provas e prazos) e o calendário em Dia, Semana e Mês. Cada bloco tem **Feito** (fica riscado, com Desfazer) e **Não consegui** (vai para o próximo horário livre, com Desfazer por 6 segundos; sem horário antes do prazo, você escolhe outro horário, vê as alternativas ou deixa pendente).
 - **Pendências:** blocos de dias anteriores sem marcação aparecem no topo do Início; o plano do novo dia espera as respostas.
@@ -109,7 +109,8 @@ O seletor de pasta não pode ser automatizado. Em cada navegador (Chrome e Edge)
 9. Em uma matéria, anexe um PDF, uma imagem e um vídeo e abra cada um; anexe um .docx e baixe.
 10. Em Configurações, exporte, mude algo, importe o arquivo e confira que voltou.
 11. No Início, marque um bloco como feito e desfaça; use **Não consegui** e desfaça; troque entre Dia, Semana e Mês.
-12. Com F12, confira que o console não mostra erros.
+12. Em Configurações, marque um horário clicando e outro arrastando; salve só nesta semana, avance uma semana e confira; use **Voltar à rotina**.
+13. Com F12, confira que o console não mostra erros.
 
 ## Estrutura
 
@@ -125,7 +126,7 @@ docs/               proposta do produto
 
 ## Próximos passos
 
-Dias atípicos, progresso e publicação do arquivo único.
+Progresso e publicação do arquivo único.
 
 ## Licença
 
