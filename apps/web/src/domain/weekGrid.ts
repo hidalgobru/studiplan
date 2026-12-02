@@ -13,12 +13,14 @@ export interface SlotChange {
 
 export const weekDates = (monday: string): string[] => Array.from({ length: 7 }, (_, i) => addDays(monday, i));
 
-// Exceção sem horário bloqueia (ou libera) o dia inteiro, como no planner.
-const windowOf = (e: AvailabilityException): TimeWindow =>
-  Number.isFinite(e.start) && Number.isFinite(e.end) ? { start: e.start!, end: e.end! } : { start: 0, end: 1440 };
+// Como no planner: bloqueio sem horário vale o dia inteiro; extra sem horário não vale nada.
+const windowsOf = (e: AvailabilityException): TimeWindow[] => {
+  if (Number.isFinite(e.start) && Number.isFinite(e.end)) return [{ start: e.start!, end: e.end! }];
+  return e.kind === 'blocked' ? [{ start: 0, end: 1440 }] : [];
+};
 
 const exceptionsOn = (data: AppData, date: string, kind: AvailabilityException['kind']): TimeWindow[] =>
-  unionWindows(data.availabilityExceptions.filter((e) => e.date === date && e.kind === kind).map(windowOf));
+  unionWindows(data.availabilityExceptions.filter((e) => e.date === date && e.kind === kind).flatMap(windowsOf));
 
 export function freeOn(data: AppData, date: string): TimeWindow[] {
   const free = unionWindows([...freeWindows(data, weekdayOfDate(date)), ...exceptionsOn(data, date, 'extra')]);
@@ -71,7 +73,7 @@ export function saveEveryWeek(data: AppData, changes: SlotChange[], today: strin
     exceptions = exceptions.flatMap((e) =>
       e.date < monday || weekdayOfDate(e.date) !== weekday
         ? [e]
-        : asExceptions(e.date, e.kind, subtractWindows([windowOf(e)], [w])),
+        : asExceptions(e.date, e.kind, subtractWindows(windowsOf(e), [w])),
     );
   }
   return { ...data, availabilityRules: rules, availabilityExceptions: order(exceptions) };
@@ -88,5 +90,5 @@ export function resetWeek(data: AppData, monday: string): AppData {
 }
 
 export function hasStudyTime(data: AppData, today: string): boolean {
-  return data.availabilityRules.length > 0 || data.availabilityExceptions.some((e) => e.kind === 'extra' && e.date >= today);
+  return data.availabilityRules.length > 0 || data.availabilityExceptions.some((e) => e.kind === 'extra' && e.date >= today && windowsOf(e).length > 0);
 }

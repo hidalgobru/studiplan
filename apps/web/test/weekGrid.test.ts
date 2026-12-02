@@ -48,6 +48,16 @@ describe('grade por semana', () => {
     const data = { ...base, availabilityExceptions: [{ date: '2026-12-02', kind: 'blocked' as const }] };
     expect(freeOn(saveThisWeek(data, [slot('2026-12-02', 960, true)], today), '2026-12-02')).toEqual([{ start: 960, end: 990 }]);
   });
+  it('extra sem horário é ignorado, como no planner', () => {
+    const data = { ...emptyData(), availabilityExceptions: [{ date: '2026-12-03', kind: 'extra' as const }] };
+    expect(freeOn(data, '2026-12-03')).toEqual([]);
+    expect(hasStudyTime(data, today)).toBe(false);
+    const saved = saveThisWeek(data, [slot('2026-12-03', 480, true)], today);
+    expect(saved.availabilityExceptions).toEqual([{ date: '2026-12-03', kind: 'extra', start: 480, end: 510 }]);
+    expect(saveEveryWeek(data, [slot('2026-12-03', 480, true)], today).availabilityExceptions).not.toContainEqual(
+      expect.objectContaining({ start: 0, end: 1440 }),
+    );
+  });
   it('ajustes da semana, volta à rotina e se há horário', () => {
     const r = saveThisWeek(base, [slot('2026-12-03', 480, true)], today);
     expect(hasAdjustments(r, '2026-11-30')).toBe(true);
