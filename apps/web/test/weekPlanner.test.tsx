@@ -37,6 +37,11 @@ describe('grade por semana', () => {
     expect(screen.getByRole('heading', { level: 4, name: '30/11 – 06/12' })).toBeTruthy();
     expect(text()).toContain('Clique para marcar ou desmarcar; arraste para marcar vários de uma vez.');
   });
+  it('com a semana começando no domingo, a grade começa no domingo', () => {
+    open({ settings: { dailyCapMinutes: 240, bufferRatio: 0.2, horizonDays: 14, marginMinutes: 1440, weekStart: 0 } });
+    expect(screen.getByRole('heading', { level: 4, name: '29/11 – 05/12' })).toBeTruthy();
+    expect(cell('domingo, 29/11')).toBeTruthy();
+  });
   it('marcar não grava até salvar; só nesta semana', () => {
     const store = open();
     paint('quarta, 02/12');

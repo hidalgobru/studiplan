@@ -1,6 +1,6 @@
 // Compromissos fixos (estágio, academia, consulta…). As aulas ficam em courses.ts.
 import type { AppData, StoredCommitment } from '../data/schema';
-import { formatClock, parseEnd, parseStart, validateTimes, WEEK_ORDER, WEEKDAY_SHORT } from './clock';
+import { formatClock, parseEnd, parseStart, validateTimes, weekOrder, WEEKDAY_SHORT, type WeekStart } from './clock';
 
 /** Como vem do formulário: texto vazio nos campos não usados. */
 export interface CommitmentInput {
@@ -60,15 +60,15 @@ export function otherCommitments(data: AppData): StoredCommitment[] {
 }
 
 /** "Seg, Qua" na ordem em que a tela mostra a semana. */
-export const describeWeekdays = (weekdays: number[]): string =>
-  WEEK_ORDER.filter((d) => weekdays.includes(d))
+export const describeWeekdays = (weekdays: number[], weekStart: WeekStart = 1): string =>
+  weekOrder(weekStart).filter((d) => weekdays.includes(d))
     .map((d) => WEEKDAY_SHORT[d])
     .join(', ');
 
-export function describeCommitment(c: StoredCommitment): string {
+export function describeCommitment(c: StoredCommitment, weekStart: WeekStart = 1): string {
   const time = `${formatClock(c.start)}–${formatClock(c.end)}`;
   const [year, month, day] = (c.date ?? c.until ?? '').split('-');
   if (!c.weekdays?.length) return `${day}/${month}/${year} · ${time}`;
   const until = c.until ? ` · até ${day}/${month}` : '';
-  return `${describeWeekdays(c.weekdays)} · ${time}${until}`;
+  return `${describeWeekdays(c.weekdays, weekStart)} · ${time}${until}`;
 }

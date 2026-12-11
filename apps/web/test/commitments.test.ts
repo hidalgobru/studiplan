@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { emptyData, parseData, serializeData, type AppData } from '../src/data/schema';
 import {
-  describeCommitment, otherCommitments, removeCommitment, saveCommitment, validateCommitment, type CommitmentInput,
+  describeCommitment, describeWeekdays, otherCommitments, removeCommitment, saveCommitment, validateCommitment, type CommitmentInput,
 } from '../src/domain/commitments';
 
 const today = '2026-11-30';
@@ -12,6 +12,10 @@ const newId = () => 'c1';
 const valid = (data: AppData) => expect(parseData(serializeData(data)).kind).toBe('ok');
 
 describe('compromissos', () => {
+  it('dias na ordem da semana escolhida', () => {
+    expect(describeWeekdays([0, 3])).toBe('Qua, Dom');
+    expect(describeWeekdays([0, 3], 0)).toBe('Dom, Qua');
+  });
   it('semanal grava os dias e omite os campos vazios', () => {
     const data = saveCommitment(emptyData(), weekly, null, newId);
     expect(data.commitments).toStrictEqual([{ id: 'c1', title: 'Estágio', kind: 'other', weekdays: [1, 3], start: 1080, end: 1320 }]);

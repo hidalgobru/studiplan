@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { weekStartOf } from '../data/schema';
 import { setFree } from '../domain/availability';
 import { todayOf } from '../domain/clock';
 import { currentPeriod, savePeriod } from '../domain/period';
@@ -107,7 +108,8 @@ export function SettingsPage({
           </div>
         )}
         {tab === 'commitments' && <CommitmentSection store={store} />}
-        {tab === 'hours' && <WeekPlanner store={store} />}
+        {/* Recriada ao trocar o começo da semana, para mostrar a semana de hoje no novo formato. */}
+        {tab === 'hours' && <WeekPlanner key={weekStartOf(data)} store={store} />}
         {tab === 'planning' && (
           <div className="narrow">
             <PlanningLimits store={store} />

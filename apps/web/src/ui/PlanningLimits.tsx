@@ -1,6 +1,7 @@
-// Os quatro ajustes do planejamento, mostrados em horas e porcentagem.
-import { useState, type FormEvent } from 'react';
-import type { AppData } from '../data/schema';
+// Os quatro ajustes do planejamento, mostrados em horas e porcentagem, e o dia em que a semana começa.
+import { useId, useState, type FormEvent } from 'react';
+import { weekStartOf, type AppData } from '../data/schema';
+import type { WeekStart } from '../domain/clock';
 import type { DataStore } from '../storage/dataStore';
 import { TextField } from './fields';
 import { useUnsaved } from './unsaved';
@@ -9,7 +10,7 @@ import { useData } from './useData';
 type Settings = AppData['settings'];
 
 interface Limit {
-  key: keyof Settings;
+  key: Exclude<keyof Settings, 'weekStart'>;
   label: string;
   min: number;
   max: number;
@@ -29,16 +30,22 @@ const show = (limit: Limit, settings: Settings) => String(Math.round((settings[l
 const decimal = (n: number) => String(n).replace('.', ',');
 
 export function PlanningLimits({ store }: { store: DataStore }) {
-  const { settings } = useData(store);
+  const data = useData(store);
+  const { settings } = data;
+  const id = useId();
+  const [weekStart, setWeekStart] = useState<WeekStart>(() => weekStartOf(data));
   const [values, setValues] = useState(() => Object.fromEntries(LIMITS.map((l) => [l.key, show(l, settings)])));
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  useUnsaved(LIMITS.some((l) => !values[l.key]!.trim() || Number(values[l.key]) !== Number(show(l, settings))));
+  useUnsaved(
+    weekStart !== weekStartOf(data) ||
+      LIMITS.some((l) => !values[l.key]!.trim() || Number(values[l.key]) !== Number(show(l, settings))),
+  );
 
   function submit(event: FormEvent) {
     event.preventDefault();
     const found: Record<string, string> = {};
-    const next = { ...settings };
+    const next = { ...settings, weekStart };
     for (const limit of LIMITS) {
       const text = values[limit.key]!.trim();
       const value = Number(text);
@@ -68,6 +75,20 @@ export function PlanningLimits({ store }: { store: DataStore }) {
           onChange={(e) => setValues({ ...values, [limit.key]: e.target.value })}
         />
       ))}
+      <fieldset className="choices">
+        <legend>A semana começa no</legend>
+        {(
+          [
+            [0, 'Domingo'],
+            [1, 'Segunda'],
+          ] as const
+        ).map(([value, label]) => (
+          <label key={value}>
+            <input type="radio" name={`${id}-week`} checked={weekStart === value} onChange={() => setWeekStart(value)} />
+            {label}
+          </label>
+        ))}
+      </fieldset>
       <button type="submit" className="button">
         Salvar ajustes
       </button>

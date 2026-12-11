@@ -2,7 +2,9 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
+import { emptyData } from '../src/data/schema';
 import { todayOf } from '../src/domain/clock';
+import { addDays, startOfWeek } from '../src/domain/dates';
 import { saveCourse } from '../src/domain/courses';
 import { SettingsPage } from '../src/ui/SettingsPage';
 import { Shell } from '../src/ui/Shell';
@@ -124,7 +126,7 @@ describe('configurações', () => {
     fill('Quantos dias à frente planejar', '21');
     fill('Terminar trabalhos antes do prazo (horas)', '48');
     await click('Salvar ajustes');
-    expect(store.data.settings).toEqual({ dailyCapMinutes: 300, bufferRatio: 0.2, horizonDays: 21, marginMinutes: 2880 });
+    expect(store.data.settings).toEqual({ dailyCapMinutes: 300, bufferRatio: 0.2, horizonDays: 21, marginMinutes: 2880, weekStart: 1 });
   });
   it.each([
     ['Máximo de estudo por dia (horas)', '20', 'Use um valor entre 0,5 e 16.'],
@@ -139,6 +141,32 @@ describe('configurações', () => {
     await click('Salvar ajustes');
     expect(screen.getByText(message)).toBeTruthy();
     expect(store.data).toBe(before);
+  });
+  it('começo da semana é salvo com os ajustes e muda a ordem dos dias', async () => {
+    const store = setup();
+    await tab('Planejamento');
+    const radio = (name: string) => screen.getByRole<HTMLInputElement>('radio', { name });
+    expect(screen.getByRole('group', { name: 'A semana começa no' })).toBeTruthy();
+    expect(radio('Segunda').checked).toBe(true);
+    await userEvent.click(radio('Domingo'));
+    await click('Salvar ajustes');
+    expect(store.data.settings.weekStart).toBe(0);
+    await tab('Compromissos');
+    await click('+ Novo compromisso');
+    const days = screen.getByRole('group', { name: 'Dias' });
+    expect([...days.querySelectorAll('label')].map((l) => l.textContent)).toEqual(['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']);
+  });
+  it('trocar o começo da semana leva a grade para a semana de hoje', async () => {
+    setup({ settings: { ...emptyData().settings, weekStart: 0 } });
+    const today = todayOf(new Date());
+    const first = startOfWeek(today, 1);
+    const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+    await tab('Planejamento');
+    await userEvent.click(screen.getByRole('radio', { name: 'Segunda' }));
+    await click('Salvar ajustes');
+    await tab('Horários para estudar');
+    expect(screen.getByRole('heading', { level: 4, name: `${dm(first)} – ${dm(addDays(first, 6))}` })).toBeTruthy();
+    expect(document.body.textContent).not.toContain('Semanas passadas são só para consulta');
   });
   it('o menu abre a página', async () => {
     render(

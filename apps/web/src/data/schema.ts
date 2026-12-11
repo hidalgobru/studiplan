@@ -1,6 +1,7 @@
 // Formato do studiplan.json. Os tipos do app são derivados daqui (z.infer), então há um só lugar para mudar.
 import type { AvailabilityException, Commitment, WeeklyRule } from '@studiplan/planner';
 import { z } from 'zod';
+import type { WeekStart } from '../domain/clock';
 
 export const SCHEMA_VERSION = 1;
 
@@ -89,6 +90,8 @@ const settings = z.object({
   bufferRatio: z.number().min(0).max(0.9),
   horizonDays: positive.max(366),
   marginMinutes: z.number().int().min(0),
+  /** Ausente nos arquivos antigos: vale segunda (ver weekStartOf). */
+  weekStart: z.union([z.literal(0), z.literal(1)]).optional(),
 });
 
 /** Lista sem ids repetidos. */
@@ -120,6 +123,8 @@ export type Task = z.infer<typeof task>;
 export type StoredBlock = z.infer<typeof block>;
 export type ExecutionLog = z.infer<typeof executionLog>;
 export type EstimateRevision = z.infer<typeof estimateRevision>;
+
+export const weekStartOf = (data: AppData): WeekStart => data.settings.weekStart ?? 1;
 
 export function emptyData(): AppData {
   return {

@@ -27,8 +27,9 @@ const block = (id: string, extra: Partial<StoredBlock>): StoredBlock => ({
   id, taskId: 't', date: '2026-12-02', start: 600, end: 660, explanation: 'Agendado porque "Lista" vence logo.', status: 'planned', locked: false, ...extra,
 });
 
-function open() {
+function open(weekStart?: 0 | 1) {
   const store = memoryStore({
+    settings: { dailyCapMinutes: 240, bufferRatio: 0.2, horizonDays: 14, marginMinutes: 1440, weekStart },
     onboardingCompletedAt: '2026-11-30T12:00:00.000Z',
     tasks: [task, exam],
     commitments: [{ id: 'k', title: 'Aula de Cálculo', kind: 'class', weekdays: [3], start: 420, end: 480 }],
@@ -69,6 +70,15 @@ describe('calendário', () => {
     expect(title()).toBe('seg, 30/11 – dom, 06/12');
     press('Abrir qua, 02/12');
     expect(title()).toBe('qua, 02/12');
+  });
+  it('com a semana começando no domingo, Semana e Mês começam no domingo', () => {
+    open(0);
+    press('Semana');
+    expect(title()).toBe('dom, 29/11 – sáb, 05/12');
+    press('Mês');
+    expect(screen.getAllByRole('columnheader').map((h) => h.textContent)).toEqual(['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']);
+    const grid = screen.getByRole('grid', { name: 'dezembro de 2026' });
+    expect(within(grid).getAllByRole('row')[1]!.querySelector('button')!.getAttribute('aria-label')).toMatch(/^dom, 29\/11/);
   });
   it('Mês: carga escrita, ⚠, prova, e clicar abre o dia', () => {
     open();

@@ -1,5 +1,5 @@
 // Os números da aba Progresso. Só leitura: nada aqui muda os dados.
-import type { AppData, StoredBlock, Task } from '../data/schema';
+import { weekStartOf, type AppData, type StoredBlock, type Task } from '../data/schema';
 import { hasEnded, pendingBlocks } from './blocks';
 import { todayOf } from './clock';
 import { addDays, startOfWeek } from './dates';
@@ -26,7 +26,7 @@ function upcoming(data: AppData, now: Date): StoredBlock[] {
 }
 
 export function weekSummary(data: AppData, now: Date) {
-  const from = startOfWeek(todayOf(now));
+  const from = startOfWeek(todayOf(now), weekStartOf(data));
   const to = addDays(from, 6);
   const inWeek = (b: StoredBlock) => b.date >= from && b.date <= to;
   return {

@@ -1,8 +1,8 @@
 // Grade da rotina semanal (boas-vindas): cada clique grava na hora.
 import type { TimeWindow } from '@studiplan/planner';
-import type { AppData } from '../data/schema';
+import { weekStartOf, type AppData } from '../data/schema';
 import { busyWindows, freeWindows, weeklyFreeMinutes } from '../domain/availability';
-import { WEEK_ORDER, WEEKDAY_LONG, WEEKDAY_SHORT } from '../domain/clock';
+import { weekOrder, WEEKDAY_LONG, WEEKDAY_SHORT } from '../domain/clock';
 import { EARLY_START, formatHours, SlotGrid } from './SlotGrid';
 
 export const PAINT_HINT = 'Clique para marcar ou desmarcar; arraste para marcar vários de uma vez.';
@@ -14,7 +14,8 @@ interface GridProps {
 }
 
 export function AvailabilityGrid({ data, today, onPaint }: GridProps) {
-  const columns = WEEK_ORDER.map((day) => ({
+  const order = weekOrder(weekStartOf(data));
+  const columns = order.map((day) => ({
     key: String(day),
     header: WEEKDAY_SHORT[day]!,
     name: WEEKDAY_LONG[day]!,
@@ -30,7 +31,7 @@ export function AvailabilityGrid({ data, today, onPaint }: GridProps) {
       <SlotGrid
         columns={columns}
         showEarly={data.availabilityRules.some((r) => r.start < EARLY_START)}
-        onPaint={(column, window, free) => onPaint(WEEK_ORDER[column]!, window, free)}
+        onPaint={(column, window, free) => onPaint(order[column]!, window, free)}
       />
     </>
   );

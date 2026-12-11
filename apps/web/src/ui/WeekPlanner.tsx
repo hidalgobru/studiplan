@@ -1,6 +1,7 @@
 // Grade de uma semana com datas: as marcações ficam pendentes até a pessoa escolher o alcance ao salvar.
 import { subtractWindows, unionWindows, type TimeWindow } from '@studiplan/planner';
 import { useState } from 'react';
+import { weekStartOf } from '../data/schema';
 import { todayOf, WEEKDAY_LONG, WEEKDAY_SHORT } from '../domain/clock';
 import { addDays, startOfWeek, weekdayOfDate } from '../domain/dates';
 import {
@@ -26,15 +27,15 @@ const covers = (windows: TimeWindow[], w: TimeWindow) => windows.some((x) => x.s
 export function WeekPlanner({ store }: { store: DataStore }) {
   const data = useData(store);
   const today = todayOf(new Date());
-  const currentMonday = startOfWeek(today);
-  const [monday, setMonday] = useState(currentMonday);
+  const currentStart = startOfWeek(today, weekStartOf(data));
+  const [start, setStart] = useState(currentStart);
   const [pending, setPending] = useState<Map<string, SlotChange>>(() => new Map());
   const [saved, setSaved] = useState<'week' | 'all' | null>(null);
   const changes = [...pending.values()];
-  const past = monday < currentMonday;
+  const past = start < currentStart;
   useUnsaved(changes.length > 0);
 
-  const dates = weekDates(monday);
+  const dates = weekDates(start);
   const columns: SlotColumn[] = dates.map((date) => {
     const mine = changes.filter((c) => c.date === date);
     let free = freeOn(data, date);
@@ -70,7 +71,7 @@ export function WeekPlanner({ store }: { store: DataStore }) {
   };
 
   const goTo = (target: string) => {
-    setMonday(target);
+    setStart(target);
     setSaved(null);
   };
 
@@ -87,16 +88,16 @@ export function WeekPlanner({ store }: { store: DataStore }) {
   return (
     <>
       <div className="week-nav">
-        <button type="button" className="button secondary" aria-label="Semana anterior" disabled={locked} onClick={() => goTo(addDays(monday, -7))}>
+        <button type="button" className="button secondary" aria-label="Semana anterior" disabled={locked} onClick={() => goTo(addDays(start, -7))}>
           ‹
         </button>
         <h4>
           {dayMonth(dates[0]!)} – {dayMonth(dates[6]!)}
         </h4>
-        <button type="button" className="button secondary" aria-label="Próxima semana" disabled={locked} onClick={() => goTo(addDays(monday, 7))}>
+        <button type="button" className="button secondary" aria-label="Próxima semana" disabled={locked} onClick={() => goTo(addDays(start, 7))}>
           ›
         </button>
-        <button type="button" className="button secondary" disabled={locked} onClick={() => goTo(currentMonday)}>
+        <button type="button" className="button secondary" disabled={locked} onClick={() => goTo(currentStart)}>
           Hoje
         </button>
       </div>
@@ -107,10 +108,10 @@ export function WeekPlanner({ store }: { store: DataStore }) {
       {past && (
         <p className="muted">Semanas passadas são só para consulta: elas mostram a rotina atual e os ajustes feitos para elas.</p>
       )}
-      {!past && !locked && hasAdjustments(data, monday) && (
+      {!past && !locked && hasAdjustments(data, start) && (
         <p>
           Esta semana tem ajustes próprios.{' '}
-          <button type="button" className="button secondary" onClick={() => store.update((d) => resetWeek(d, monday))}>
+          <button type="button" className="button secondary" onClick={() => store.update((d) => resetWeek(d, start))}>
             Voltar à rotina
           </button>
         </p>

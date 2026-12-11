@@ -1,6 +1,7 @@
 // Lista e formulário de compromissos (estágio, academia, consulta…).
 import { useState, type FormEvent } from 'react';
-import type { StoredCommitment } from '../data/schema';
+import { weekStartOf, type StoredCommitment } from '../data/schema';
+import type { WeekStart } from '../domain/clock';
 import { formatClock, todayOf } from '../domain/clock';
 import {
   describeCommitment, otherCommitments, removeCommitment, saveCommitment, validateCommitment,
@@ -21,7 +22,7 @@ const toInput = (c: StoredCommitment | undefined): CommitmentInput => ({
   end: c ? formatClock(c.end) : '',
 });
 
-function CommitmentForm(props: { initial: CommitmentInput; onSave(input: CommitmentInput): void; onCancel(): void }) {
+function CommitmentForm(props: { initial: CommitmentInput; weekStart: WeekStart; onSave(input: CommitmentInput): void; onCancel(): void }) {
   const [values, setValues] = useState(props.initial);
   const [errors, setErrors] = useState<CommitmentErrors>({});
   useUnsaved(JSON.stringify(values) !== JSON.stringify(props.initial));
@@ -56,7 +57,7 @@ function CommitmentForm(props: { initial: CommitmentInput; onSave(input: Commitm
       </fieldset>
       {values.repeat === 'weekly' ? (
         <>
-          <WeekdayPicker value={values.weekdays} error={errors.weekdays} onChange={(weekdays) => change({ weekdays })} />
+          <WeekdayPicker value={values.weekdays} weekStart={props.weekStart} error={errors.weekdays} onChange={(weekdays) => change({ weekdays })} />
           <TextField
             label="Termina em (opcional)"
             type="date"
@@ -97,6 +98,7 @@ export function CommitmentSection({ store, onFormOpen }: { store: DataStore; onF
     <>
       {editing ? (
         <CommitmentForm
+          weekStart={weekStartOf(data)}
           key={editing.id ?? 'novo'}
           initial={toInput(data.commitments.find((c) => c.id === editing.id))}
           onCancel={() => setEditing(null)}
@@ -115,7 +117,7 @@ export function CommitmentSection({ store, onFormOpen }: { store: DataStore; onF
           <li key={c.id} className="card">
             <div>
               <strong>{c.title}</strong>
-              <div className="muted">{describeCommitment(c)}</div>
+              <div className="muted">{describeCommitment(c, weekStartOf(data))}</div>
             </div>
             {!editing && (
               <div className="actions">
