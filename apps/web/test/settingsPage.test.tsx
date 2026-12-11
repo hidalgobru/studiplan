@@ -46,6 +46,14 @@ describe('configurações', () => {
     expect(screen.getByRole('button', { name: 'Salvar ajustes' })).toBeTruthy();
     expect(screen.queryByLabelText('Nome do período')).toBeNull();
   });
+  it('cada aba só aponta para um painel que existe', async () => {
+    setup();
+    for (const t of screen.getAllByRole('tab')) {
+      const target = t.getAttribute('aria-controls');
+      if (t.getAttribute('aria-selected') === 'true') expect(document.getElementById(target!)).toBe(screen.getByRole('tabpanel'));
+      else expect(target).toBeNull();
+    }
+  });
   it('setas trocam de aba, em círculo', async () => {
     setup();
     screen.getByRole('tab', { name: 'Período' }).focus();
