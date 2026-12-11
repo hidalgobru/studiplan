@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { emptyData, parseData, serializeData, type AppData, type StoredBlock, type Task } from '../src/data/schema';
-import { couldNotDo, leavePending, markDone, pendingBlocks, placeManually, releaseBlock, undoDone } from '../src/domain/blocks';
+import { addStudyBlock, couldNotDo, leavePending, markDone, pendingBlocks, placeManually, releaseBlock, undoDone } from '../src/domain/blocks';
 import { replan } from '../src/domain/planning';
 
 const now = new Date(2026, 11, 2, 10, 0); // quarta, 10:00
@@ -132,6 +132,39 @@ describe('horário escolhido', () => {
     if ('error' in r) throw new Error(r.error);
     const placed = r.data.blocks.find((b) => b.id === 'b')!;
     expect(placed).toMatchObject({ date: '2026-12-05', start: 1200, end: 1260, locked: true, status: 'planned' });
+    expect(replan(r.data, now, ids()).blocks).toContainEqual(placed);
+    valid(r.data);
+  });
+});
+
+describe('horário escolhido para uma atividade', () => {
+  const d = data([block('c', { date: '2026-12-05', start: 600, end: 660 })], {
+    availabilityRules: everyDay,
+    commitments: [{ id: 'k', title: 'Aula', kind: 'class', weekdays: [4], start: 480, end: 600 }],
+  });
+  const add = (date: string, start: number, end: number, taskId = 't') => addStudyBlock(d, taskId, date, start, end, now, ids());
+  const error = (r: ReturnType<typeof add>) => ('error' in r ? r.error : null);
+  it.each([
+    ['2026-12-01', 600, 660, 'Escolha um horário que ainda não passou.'],
+    ['2026-12-02', 540, 600, 'Escolha um horário que ainda não passou.'],
+    ['2026-12-05', 1410, 1470, 'O bloco precisa terminar no mesmo dia.'],
+    ['2026-12-05', 900, 900, 'O fim precisa ser depois do começo.'],
+    ['2026-12-03', 540, 600, 'Esse horário bate com Aula.'],
+    ['2026-12-05', 630, 690, 'Esse horário bate com Lista.'],
+  ])('%s das %i às %i é recusado', (date, start, end, message) => {
+    expect(error(add(date, start, end))).toBe(message);
+  });
+  it('atividade que não existe ou já foi entregue é recusada', () => {
+    expect(error(add('2026-12-05', 900, 960, 'nada'))).toBe('Esta atividade não está aberta.');
+    const closed = { ...d, tasks: [task({ status: 'completed', completedAt: '2026-12-01T12:00:00.000Z' })] };
+    expect(error(addStudyBlock(closed, 't', '2026-12-05', 900, 960, now, ids()))).toBe('Esta atividade não está aberta.');
+  });
+  it('fora dos horários livres é aceito, entra fixado e o replanejamento não mexe', () => {
+    const r = add('2026-12-05', 1200, 1260);
+    if ('error' in r) throw new Error(r.error);
+    expect(r.data.blocks).toHaveLength(2);
+    const placed = r.data.blocks.find((b) => b.id === 'n1')!;
+    expect(placed).toMatchObject({ taskId: 't', date: '2026-12-05', start: 1200, end: 1260, locked: true, status: 'planned', explanation: 'Horário escolhido por você.' });
     expect(replan(r.data, now, ids()).blocks).toContainEqual(placed);
     valid(r.data);
   });
