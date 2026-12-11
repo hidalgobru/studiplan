@@ -1,6 +1,6 @@
 // A grade de uma semana com datas: rotina semanal mais os ajustes de cada data.
 import { commitmentsOn, subtractWindows, unionWindows, type AvailabilityException, type TimeWindow } from '@studiplan/planner';
-import type { AppData } from '../data/schema';
+import { weekStartOf, type AppData } from '../data/schema';
 import { freeWindows, setFree } from './availability';
 import { addDays, startOfWeek, weekdayOfDate } from './dates';
 
@@ -11,7 +11,7 @@ export interface SlotChange {
   free: boolean;
 }
 
-export const weekDates = (monday: string): string[] => Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+export const weekDates = (start: string): string[] => Array.from({ length: 7 }, (_, i) => addDays(start, i));
 
 // Como no planner: bloqueio sem horário vale o dia inteiro; extra sem horário não vale nada.
 const windowsOf = (e: AvailabilityException): TimeWindow[] => {
@@ -63,7 +63,7 @@ export function saveThisWeek(data: AppData, changes: SlotChange[], today: string
 }
 
 export function saveEveryWeek(data: AppData, changes: SlotChange[], today: string): AppData {
-  const monday = startOfWeek(today);
+  const first = startOfWeek(today, weekStartOf(data));
   let rules = data.availabilityRules;
   let exceptions = data.availabilityExceptions;
   for (const c of changes) {
@@ -71,7 +71,7 @@ export function saveEveryWeek(data: AppData, changes: SlotChange[], today: strin
     const w = { start: c.start, end: c.end };
     rules = setFree(rules, weekday, w, c.free);
     exceptions = exceptions.flatMap((e) =>
-      e.date < monday || weekdayOfDate(e.date) !== weekday
+      e.date < first || weekdayOfDate(e.date) !== weekday
         ? [e]
         : asExceptions(e.date, e.kind, subtractWindows(windowsOf(e), [w])),
     );
@@ -79,14 +79,14 @@ export function saveEveryWeek(data: AppData, changes: SlotChange[], today: strin
   return { ...data, availabilityRules: rules, availabilityExceptions: order(exceptions) };
 }
 
-export function hasAdjustments(data: AppData, monday: string): boolean {
-  const end = addDays(monday, 6);
-  return data.availabilityExceptions.some((e) => e.date >= monday && e.date <= end);
+export function hasAdjustments(data: AppData, start: string): boolean {
+  const end = addDays(start, 6);
+  return data.availabilityExceptions.some((e) => e.date >= start && e.date <= end);
 }
 
-export function resetWeek(data: AppData, monday: string): AppData {
-  const end = addDays(monday, 6);
-  return { ...data, availabilityExceptions: data.availabilityExceptions.filter((e) => e.date < monday || e.date > end) };
+export function resetWeek(data: AppData, start: string): AppData {
+  const end = addDays(start, 6);
+  return { ...data, availabilityExceptions: data.availabilityExceptions.filter((e) => e.date < start || e.date > end) };
 }
 
 export function hasStudyTime(data: AppData, today: string): boolean {

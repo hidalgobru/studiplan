@@ -44,6 +44,15 @@ describe('grade por semana', () => {
     expect(r.availabilityExceptions).toEqual([{ date: '2026-11-25', ...same }, other]);
     expect(saveEveryWeek(base, [slot('2026-12-01', 480, true)], today).availabilityRules).toContainEqual({ weekday: 2, start: 480, end: 510 });
   });
+  it('todas as semanas com início no domingo: o domingo desta semana também é limpo', () => {
+    const sundayRule = { weekday: 0, start: 960, end: 1020 };
+    const blocked = { date: '2026-12-06', kind: 'blocked' as const, start: 960, end: 990 };
+    const data = { ...emptyData(), availabilityRules: [sundayRule], availabilityExceptions: [blocked] };
+    const change = [slot('2026-12-13', 960, true)];
+    const sunday = { ...data, settings: { ...data.settings, weekStart: 0 as const } };
+    expect(saveEveryWeek(sunday, change, '2026-12-07').availabilityExceptions).toEqual([]);
+    expect(saveEveryWeek(data, change, '2026-12-07').availabilityExceptions).toEqual([blocked]);
+  });
   it('bloqueio de dia inteiro continua no resto do dia', () => {
     const data = { ...base, availabilityExceptions: [{ date: '2026-12-02', kind: 'blocked' as const }] };
     expect(freeOn(saveThisWeek(data, [slot('2026-12-02', 960, true)], today), '2026-12-02')).toEqual([{ start: 960, end: 990 }]);

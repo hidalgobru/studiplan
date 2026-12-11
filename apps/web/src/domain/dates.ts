@@ -1,5 +1,5 @@
 // Datas e durações como aparecem na tela.
-import { WEEKDAY_SHORT } from './clock';
+import { WEEKDAY_SHORT, type WeekStart } from './clock';
 
 /** Meia-noite em UTC: assim a conta de dias não sofre com horário de verão. */
 const utc = (date: string): number => Date.parse(`${date}T00:00:00Z`);
@@ -31,17 +31,17 @@ export const weekdayOfDate = (date: string): number => new Date(utc(date)).getUT
 
 export const addDays =(date: string, n: number): string => new Date(utc(date) + n * 86_400_000).toISOString().slice(0, 10);
 
-export function startOfWeek(date: string): string {
+export function startOfWeek(date: string, weekStart: WeekStart = 1): string {
   const weekday = new Date(utc(date)).getUTCDay();
-  return addDays(date, -((weekday + 6) % 7));
+  return addDays(date, -((weekday - weekStart + 7) % 7));
 }
 
-export function monthGrid(date: string): string[][] {
+export function monthGrid(date: string, weekStart: WeekStart = 1): string[][] {
   const first = `${date.slice(0, 8)}01`;
   const month = first.slice(0, 7);
   const weeks: string[][] = [];
-  for (let monday = startOfWeek(first); monday.slice(0, 7) <= month; monday = addDays(monday, 7)) {
-    weeks.push(Array.from({ length: 7 }, (_, i) => addDays(monday, i)));
+  for (let start = startOfWeek(first, weekStart); start.slice(0, 7) <= month; start = addDays(start, 7)) {
+    weeks.push(Array.from({ length: 7 }, (_, i) => addDays(start, i)));
   }
   return weeks;
 }

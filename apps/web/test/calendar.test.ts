@@ -26,6 +26,15 @@ describe('datas do calendário', () => {
     expect(weeks[0]).toEqual(['2026-01-26', '2026-01-27', '2026-01-28', '2026-01-29', '2026-01-30', '2026-01-31', '2026-02-01']);
     expect(weeks.at(-1)!.at(-1)).toBe('2026-03-01');
   });
+  it('semana começando no domingo', () => {
+    expect(startOfWeek('2026-12-06', 0)).toBe('2026-12-06');
+    expect(startOfWeek('2026-12-12', 0)).toBe('2026-12-06');
+    expect(startOfWeek('2027-01-01', 0)).toBe('2026-12-27');
+    const weeks = monthGrid('2026-02-15', 0);
+    expect(weeks).toHaveLength(4);
+    expect(weeks[0]).toEqual(['2026-02-01', '2026-02-02', '2026-02-03', '2026-02-04', '2026-02-05', '2026-02-06', '2026-02-07']);
+    expect(weeks.at(-1)!.at(-1)).toBe('2026-02-28');
+  });
   it('dezembro de 2026', () => {
     const weeks = monthGrid('2026-12-01');
     expect(weeks[0]![0]).toBe('2026-11-30');

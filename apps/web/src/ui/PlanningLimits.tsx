@@ -9,7 +9,7 @@ import { useData } from './useData';
 type Settings = AppData['settings'];
 
 interface Limit {
-  key: keyof Settings;
+  key: Exclude<keyof Settings, 'weekStart'>;
   label: string;
   min: number;
   max: number;

@@ -1,6 +1,6 @@
 // Peças de formulário usadas em várias telas.
 import { useId, useState, type InputHTMLAttributes, type ReactNode } from 'react';
-import { WEEK_ORDER, WEEKDAY_SHORT } from '../domain/clock';
+import { weekOrder, WEEKDAY_SHORT } from '../domain/clock';
 
 /** Campo com rótulo e mensagem de erro ligada a ele (leitores de tela leem as duas). */
 export function TextField({ label, error, ...input }: { label: string; error?: string } & InputHTMLAttributes<HTMLInputElement>) {
@@ -25,7 +25,7 @@ export function WeekdayPicker({ value, onChange, error }: { value: number[]; onC
   return (
     <fieldset className="weekdays" aria-describedby={error ? `${id}-error` : undefined}>
       <legend>Dias</legend>
-      {WEEK_ORDER.map((day) => (
+      {weekOrder().map((day) => (
         <label key={day}>
           <input
             type="checkbox"

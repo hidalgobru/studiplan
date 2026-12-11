@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { formatClock, parseEnd, parseStart, validateTimes, WEEK_ORDER, WEEKDAY_LONG, WEEKDAY_SHORT } from '../src/domain/clock';
+import { formatClock, parseEnd, parseStart, validateTimes, weekOrder, WEEKDAY_LONG, WEEKDAY_SHORT } from '../src/domain/clock';
 
 describe('horários', () => {
   it('converte nos dois sentidos', () => {
@@ -15,7 +15,8 @@ describe('horários', () => {
     expect(parseEnd(text)).toBeNull();
   });
   it('a semana é mostrada a partir de segunda', () => {
-    expect(WEEK_ORDER).toEqual([1, 2, 3, 4, 5, 6, 0]);
+    expect(weekOrder()).toEqual([1, 2, 3, 4, 5, 6, 0]);
+    expect(weekOrder(0)).toEqual([0, 1, 2, 3, 4, 5, 6]);
     expect(WEEKDAY_SHORT[0]).toBe('Dom');
     expect(WEEKDAY_LONG[1]).toBe('segunda');
     expect(WEEKDAY_LONG[0]).toBe('domingo');

@@ -29,6 +29,12 @@ describe('números do progresso', () => {
     });
     expect(weekSummary(d, now)).toEqual({ from: '2026-11-30', to: '2026-12-06', studied: 60, planned: 90, pending: 60 });
   });
+  it('semana começando no domingo inclui o domingo de hoje', () => {
+    const sunday = new Date(2026, 11, 6, 10, 0);
+    const d = data({ settings: { ...emptyData().settings, weekStart: 0 } });
+    expect(weekSummary(d, sunday)).toMatchObject({ from: '2026-12-06', to: '2026-12-12' });
+    expect(weekSummary(data({}), sunday)).toMatchObject({ from: '2026-11-30', to: '2026-12-06' });
+  });
   it('abertas, pelo prazo, com o estudado', () => {
     const d = data({
       courses: [course('c', 'SO II', '#0f766e')],

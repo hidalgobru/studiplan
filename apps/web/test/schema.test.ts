@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
-import { emptyData, parseData, serializeData, type AppData } from '../src/data/schema';
+import { emptyData, parseData, serializeData, weekStartOf, type AppData } from '../src/data/schema';
 
 const kindOf = (data: unknown) => parseData(JSON.stringify(data)).kind;
 const block = { id: 'b', taskId: 't', date: '2026-11-16', start: 480, end: 540, explanation: '', status: 'planned', locked: false };
@@ -15,6 +15,14 @@ describe('formato dos dados', () => {
   it('começa vazio, com os padrões do design', () => {
     expect(emptyData().settings).toEqual({ dailyCapMinutes: 240, bufferRatio: 0.2, horizonDays: 14, marginMinutes: 1440 });
     expect(emptyData().onboardingCompletedAt).toBeNull();
+  });
+  it('começo da semana: ausente vale segunda; só domingo ou segunda', () => {
+    expect(weekStartOf(emptyData())).toBe(1);
+    expect(weekStartOf({ ...emptyData(), settings: { ...emptyData().settings, weekStart: 0 } })).toBe(0);
+    expect(parseData(serializeData(emptyData())).kind).toBe('ok');
+    const raw = JSON.parse(serializeData(emptyData()));
+    raw.settings.weekStart = 2;
+    expect(parseData(JSON.stringify(raw)).kind).not.toBe('ok');
   });
   it('ida e volta mantém os dados', () => {
     const full = withData({ periods: [period], tasks: [task], blocks: [block] });
