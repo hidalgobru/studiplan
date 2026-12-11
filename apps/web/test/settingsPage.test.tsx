@@ -54,6 +54,14 @@ describe('configurações', () => {
       else expect(target).toBeNull();
     }
   });
+  it('Home e End levam à primeira e à última aba', async () => {
+    setup();
+    screen.getByRole('tab', { name: 'Período' }).focus();
+    await userEvent.keyboard('{End}');
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Seus dados', selected: true }));
+    await userEvent.keyboard('{Home}');
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Período', selected: true }));
+  });
   it('setas trocam de aba, em círculo', async () => {
     setup();
     screen.getByRole('tab', { name: 'Período' }).focus();

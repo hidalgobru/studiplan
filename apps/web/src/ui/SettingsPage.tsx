@@ -70,11 +70,12 @@ export function SettingsPage({
     });
   };
   const onKeyDown = (event: KeyboardEvent) => {
-    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
-    if (!step) return;
-    event.preventDefault();
     const index = TABS.findIndex(([id]) => id === tab);
-    select(TABS[(index + step + TABS.length) % TABS.length]![0]);
+    const targets: Record<string, number> = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: TABS.length - 1 };
+    const target = targets[event.key];
+    if (target === undefined) return;
+    event.preventDefault();
+    select(TABS[(target + TABS.length) % TABS.length]![0]);
   };
 
   return (
