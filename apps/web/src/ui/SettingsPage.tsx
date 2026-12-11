@@ -88,7 +88,8 @@ export function SettingsPage({
             role="tab"
             id={`settings-tab-${id}`}
             aria-selected={tab === id}
-            aria-controls={`settings-panel-${id}`}
+            // Só o painel da aba ativa existe na página.
+            aria-controls={tab === id ? `settings-panel-${id}` : undefined}
             tabIndex={tab === id ? 0 : -1}
             onClick={() => select(id)}
           >
