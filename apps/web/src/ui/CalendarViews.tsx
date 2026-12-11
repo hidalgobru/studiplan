@@ -83,9 +83,9 @@ function MonthView({ data, date, onOpenDay }: { data: AppData; date: string; onO
     <table role="grid" aria-label={monthTitle(date)} className="month">
       <thead>
         <tr>
-          {weekOrder(weekStartOf(data)).map((d) => WEEKDAY_SHORT[d]!).map((d) => (
+          {weekOrder(weekStartOf(data)).map((d) => (
             <th key={d} scope="col">
-              {d}
+              {WEEKDAY_SHORT[d]}
             </th>
           ))}
         </tr>
