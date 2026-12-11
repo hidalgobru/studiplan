@@ -368,6 +368,35 @@ legend {
   cursor: not-allowed;
 }
 
+/* Abas de Configurações */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.tabs [role='tab'] {
+  font: inherit;
+  cursor: pointer;
+  padding: 0.5rem 0.9rem;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+}
+
+.tabs [role='tab'][aria-selected='true'] {
+  border-bottom-color: var(--purple);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.tabs [role='tab']:hover {
+  color: var(--text);
+}
+
 .narrow {
   max-width: 34rem;
 }

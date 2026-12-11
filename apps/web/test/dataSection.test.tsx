@@ -42,6 +42,7 @@ async function settings() {
   const state = { kind: 'ready' as const, store, folderName: 'x' };
   render(<App session={{ state, subscribe: () => () => {} } as unknown as Session} />);
   await click('Configurações');
+  await userEvent.click(screen.getByRole('tab', { name: 'Seus dados' }));
   return { store, folder: store.folder as MemoryFolder };
 }
 const choose = async (content: string) => {
@@ -71,8 +72,10 @@ describe('seus dados', () => {
     expect(copies(folder)).toHaveLength(1);
     expect(folder.files.get(copies(folder)[0]!)).toBe(before);
     expect(folder.files.get(DATA_FILE)).toBe(serializeData(store.data));
-    expect(screen.getByLabelText<HTMLInputElement>('Máximo de estudo por dia (horas)').value).toBe('6');
     expect(text()).toContain('Dados importados.');
+    expect(screen.getByRole('tab', { name: 'Seus dados', selected: true })).toBeTruthy();
+    await userEvent.click(screen.getByRole('tab', { name: 'Planejamento' }));
+    expect(screen.getByLabelText<HTMLInputElement>('Máximo de estudo por dia (horas)').value).toBe('6');
   });
   it.each([
     ['isto não é json', 'Este arquivo não é uma cópia de dados do StudiPlan. Nada foi alterado.'],

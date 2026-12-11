@@ -27,6 +27,7 @@ function open(extra: Partial<AppData> = {}) {
   const state = { kind: 'ready' as const, store, folderName: 'x' };
   render(<App session={{ state, subscribe: () => () => {} } as unknown as Session} />);
   press('Configurações');
+  fireEvent.click(screen.getByRole('tab', { name: 'Horários para estudar' }));
   return store;
 }
 

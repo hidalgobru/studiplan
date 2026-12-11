@@ -13,6 +13,7 @@ afterEach(cleanup);
 const click = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
+const tab = (name: string) => userEvent.click(screen.getByRole('tab', { name }));
 
 function setup(extra: Parameters<typeof memoryStore>[0] = {}) {
   const store = memoryStore(extra);
@@ -27,6 +28,30 @@ describe('data de hoje', () => {
 });
 
 describe('configurações', () => {
+  it('uma aba por vez, começando em Período', async () => {
+    setup();
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual([
+      'Período',
+      'Compromissos',
+      'Horários para estudar',
+      'Planejamento',
+      'Seus dados',
+    ]);
+    expect(screen.getByRole('tab', { name: 'Período' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tabpanel', { name: 'Período' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Salvar ajustes' })).toBeNull();
+    await tab('Planejamento');
+    expect(screen.getByRole('button', { name: 'Salvar ajustes' })).toBeTruthy();
+    expect(screen.queryByLabelText('Nome do período')).toBeNull();
+  });
+  it('setas trocam de aba, em círculo', async () => {
+    setup();
+    screen.getByRole('tab', { name: 'Período' }).focus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Seus dados', selected: true }));
+    await userEvent.keyboard('{ArrowRight}');
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Período', selected: true }));
+  });
   it('salvar o período leva as aulas junto', async () => {
     const store = setup();
     store.update((d) =>
@@ -44,6 +69,7 @@ describe('configurações', () => {
   });
   it('compromisso semanal e pontual aparecem descritos; editar e remover', async () => {
     const store = setup();
+    await tab('Compromissos');
     await click('+ Novo compromisso');
     fill('Nome do compromisso', 'Estágio');
     await userEvent.click(screen.getByLabelText('Seg'));
@@ -73,6 +99,7 @@ describe('configurações', () => {
   });
   it('compromisso com erro não é salvo', async () => {
     const store = setup();
+    await tab('Compromissos');
     await click('+ Novo compromisso');
     await click('Salvar compromisso');
     expect(screen.getByText('Dê um nome ao compromisso.')).toBeTruthy();
@@ -81,6 +108,7 @@ describe('configurações', () => {
   });
   it('pintar na grade grava a disponibilidade ao salvar para todas as semanas', async () => {
     const store = setup();
+    await tab('Horários para estudar');
     const monday = screen.getAllByRole('button').find((b) => /^segunda, \d\d\/\d\d, 08:00 às 08:30$/.test(b.getAttribute('aria-label') ?? ''))!;
     await userEvent.click(monday);
     expect(store.data.availabilityRules).toEqual([]);
@@ -89,6 +117,7 @@ describe('configurações', () => {
   });
   it('ajustes do planejamento são convertidos', async () => {
     const store = setup();
+    await tab('Planejamento');
     expect(field('Máximo de estudo por dia (horas)').value).toBe('4');
     fill('Máximo de estudo por dia (horas)', '5');
     fill('Folga de segurança do dia (%)', '20');
@@ -104,6 +133,7 @@ describe('configurações', () => {
     ['Terminar trabalhos antes do prazo (horas)', '-1', 'Use um valor entre 0 e 168.'],
   ])('%s fora da faixa não salva', async (label, value, message) => {
     const store = setup();
+    await tab('Planejamento');
     const before = store.data;
     fill(label, value);
     await click('Salvar ajustes');
@@ -115,6 +145,7 @@ describe('configurações', () => {
       <Shell store={memoryStore()} folderName="x" onChooseFolder={() => {}} onReload={async () => true} onGrantPermission={async () => {}} />,
     );
     await click('Configurações');
+    await tab('Planejamento');
     expect(screen.getByRole('button', { name: 'Salvar ajustes' })).toBeTruthy();
   });
 });
