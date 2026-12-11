@@ -159,7 +159,7 @@ export function TasksPage({ store, startNew, onOpenSettings }: { store: DataStor
         </label>
       </div>
       {shown.length === 0 && <p>Nenhuma atividade com esses filtros.</p>}
-      <ul className="list">
+      <ul className="list task-grid" aria-label="Atividades">
         {shown.map((task) => (
           <TaskItem key={task.id} data={data} task={task} store={store} onEdit={() => setEditing({ id: task.id })} />
         ))}
