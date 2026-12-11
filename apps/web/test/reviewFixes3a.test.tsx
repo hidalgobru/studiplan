@@ -77,6 +77,7 @@ describe('formulário não salvo', () => {
     fill('Máximo de estudo por dia (horas)', '6');
     await tab('Período');
     await click('Continuar editando');
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Período' }));
     expect(field('Máximo de estudo por dia (horas)').value).toBe('6');
     await tab('Período');
     await click('Descartar alterações');

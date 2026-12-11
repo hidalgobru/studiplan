@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { DataStore } from '../storage/dataStore';
 import { CoursesPage } from './CoursesPage';
 import { HomePage } from './HomePage';
@@ -22,9 +22,13 @@ export function Shell({ store, folderName, onChooseFolder, ...actions }: ShellPr
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('period');
   const forms = useUnsavedForms();
   const [pending, setPending] = useState<(() => unknown) | null>(null);
+  /** Onde estava o foco quando o aviso apareceu: "Continuar editando" devolve para lá, e quem usa teclado não perde o lugar. */
+  const focusBefore = useRef<HTMLElement | null>(null);
   const guard = (action: () => unknown) => {
-    if (forms?.size) setPending(() => action);
-    else void action();
+    if (forms?.size) {
+      focusBefore.current = document.activeElement as HTMLElement | null;
+      setPending(() => action);
+    } else void action();
   };
   const openHours = () =>
     guard(() => {
@@ -85,7 +89,14 @@ export function Shell({ store, folderName, onChooseFolder, ...actions }: ShellPr
             >
               Descartar alterações
             </button>
-            <button type="button" className="button secondary" onClick={() => setPending(null)}>
+            <button
+              type="button"
+              className="button secondary"
+              onClick={() => {
+                setPending(null);
+                focusBefore.current?.focus();
+              }}
+            >
               Continuar editando
             </button>
           </div>
