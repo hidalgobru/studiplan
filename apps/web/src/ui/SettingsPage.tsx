@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { setFree } from '../domain/availability';
 import { todayOf } from '../domain/clock';
 import { currentPeriod, savePeriod } from '../domain/period';
@@ -25,45 +25,99 @@ export function StoredAvailabilityGrid({ store }: { store: DataStore }) {
   );
 }
 
-export function SettingsPage({ store, focusHours = false }: { store: DataStore; focusHours?: boolean }) {
+const TABS = [
+  ['period', 'Período'],
+  ['commitments', 'Compromissos'],
+  ['hours', 'Horários para estudar'],
+  ['planning', 'Planejamento'],
+  ['data', 'Seus dados'],
+] as const;
+export type SettingsTab = (typeof TABS)[number][0];
+
+interface SettingsPageProps {
+  store: DataStore;
+  /** A aba em que começa; o Shell guarda a última para ela sobreviver à troca de dados (importar, recarregar). */
+  initialTab?: SettingsTab;
+  onTabChange?(tab: SettingsTab): void;
+  /** Aberta pelo atalho "Marcar horários": o foco vai para a aba de horários. */
+  focusHours?: boolean;
+  /** Pergunta antes de trocar de aba se há algo não salvo; o Shell passa o mesmo que protege a troca de seção. */
+  guard?(action: () => unknown): void;
+}
+
+export function SettingsPage({
+  store,
+  initialTab = 'period',
+  onTabChange,
+  focusHours = false,
+  guard = (action) => void action(),
+}: SettingsPageProps) {
   const data = useData(store);
-  const hours = useRef<HTMLHeadingElement>(null);
+  const [tab, setTab] = useState<SettingsTab>(initialTab);
+  const buttons = useRef(new Map<SettingsTab, HTMLButtonElement>());
   useEffect(() => {
-    if (!focusHours) return;
-    hours.current?.scrollIntoView?.({ block: 'start' });
-    hours.current?.focus();
+    if (focusHours) buttons.current.get('hours')?.focus();
   }, [focusHours]);
   const period = currentPeriod(data);
+
+  const select = (next: SettingsTab) => {
+    if (next === tab) return;
+    guard(() => {
+      setTab(next);
+      onTabChange?.(next);
+      buttons.current.get(next)?.focus();
+    });
+  };
+  const onKeyDown = (event: KeyboardEvent) => {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const index = TABS.findIndex(([id]) => id === tab);
+    select(TABS[(index + step + TABS.length) % TABS.length]![0]);
+  };
+
   return (
     <>
-      <section>
-        <h3>Período</h3>
-        <div className="card narrow">
-          <PeriodForm
-            key={period?.id ?? 'novo'}
-            initial={period && { name: period.name, startDate: period.startDate, endDate: period.endDate }}
-            submitLabel="Salvar período"
-            onSubmit={(input) => store.update((d) => savePeriod(d, input, () => crypto.randomUUID()))}
-          />
-        </div>
-      </section>
-      <section>
-        <h3>Compromissos</h3>
-        <CommitmentSection store={store} />
-      </section>
-      <section>
-        <h3 ref={hours} tabIndex={-1}>
-          Horários para estudar
-        </h3>
-        <WeekPlanner store={store} />
-      </section>
-      <section className="narrow">
-        <h3>Planejamento</h3>
-        <PlanningLimits store={store} />
-      </section>
-      <section className="narrow">
-        <h3>Seus dados</h3>
-        <DataSection store={store} />
+      <div role="tablist" aria-label="Configurações" className="tabs" onKeyDown={onKeyDown}>
+        {TABS.map(([id, label]) => (
+          <button
+            key={id}
+            ref={(el) => void (el ? buttons.current.set(id, el) : buttons.current.delete(id))}
+            type="button"
+            role="tab"
+            id={`settings-tab-${id}`}
+            aria-selected={tab === id}
+            aria-controls={`settings-panel-${id}`}
+            tabIndex={tab === id ? 0 : -1}
+            onClick={() => select(id)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <section role="tabpanel" id={`settings-panel-${tab}`} aria-labelledby={`settings-tab-${tab}`} className="tab-panel">
+        {tab === 'period' && (
+          <div className="card narrow">
+            <PeriodForm
+              key={period?.id ?? 'novo'}
+              initial={period && { name: period.name, startDate: period.startDate, endDate: period.endDate }}
+              submitLabel="Salvar período"
+              onSubmit={(input) => store.update((d) => savePeriod(d, input, () => crypto.randomUUID()))}
+            />
+          </div>
+        )}
+        {tab === 'commitments' && <CommitmentSection store={store} />}
+        {tab === 'hours' && <WeekPlanner store={store} />}
+        {tab === 'planning' && (
+          <div className="narrow">
+            <PlanningLimits store={store} />
+          </div>
+        )}
+        {tab === 'data' && (
+          <div className="narrow">
+            <DataSection store={store} />
+          </div>
+        )}
       </section>
     </>
   );

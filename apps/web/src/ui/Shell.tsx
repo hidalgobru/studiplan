@@ -4,7 +4,7 @@ import { CoursesPage } from './CoursesPage';
 import { HomePage } from './HomePage';
 import { ProgressPage } from './ProgressPage';
 import { SaveStatus, type SaveActions } from './SaveStatus';
-import { SettingsPage } from './SettingsPage';
+import { SettingsPage, type SettingsTab } from './SettingsPage';
 import { TasksPage } from './TasksPage';
 import { useUnsavedForms } from './unsaved';
 
@@ -19,6 +19,7 @@ export function Shell({ store, folderName, onChooseFolder, ...actions }: ShellPr
   const [newTask, setNewTask] = useState(0);
   /** Configurações aberta por um atalho de "Marcar horários": rola até a grade. */
   const [focusHours, setFocusHours] = useState(false);
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>('period');
   const forms = useUnsavedForms();
   const [pending, setPending] = useState<(() => unknown) | null>(null);
   const guard = (action: () => unknown) => {
@@ -29,6 +30,7 @@ export function Shell({ store, folderName, onChooseFolder, ...actions }: ShellPr
     guard(() => {
       setSection('Configurações');
       setFocusHours(true);
+      setSettingsTab('hours');
     });
   return (
     <div className="shell">
@@ -54,6 +56,7 @@ export function Shell({ store, folderName, onChooseFolder, ...actions }: ShellPr
                   setSection(name);
                   setNewTask(0);
                   setFocusHours(false);
+                  setSettingsTab('period');
                 })
               }>
               {name}
@@ -91,7 +94,18 @@ export function Shell({ store, folderName, onChooseFolder, ...actions }: ShellPr
           <h2>{section}</h2>
           {section === 'Atividades' && <TasksPage key={newTask} store={store} startNew={newTask > 0} onOpenSettings={openHours} />}
           {section === 'Matérias' && <CoursesPage store={store} />}
-          {section === 'Configurações' && <SettingsPage store={store} focusHours={focusHours} />}
+          {section === 'Configurações' && (
+            <SettingsPage
+              store={store}
+              initialTab={settingsTab}
+              onTabChange={(tab) => {
+                setSettingsTab(tab);
+                setFocusHours(false);
+              }}
+              focusHours={focusHours}
+              guard={guard}
+            />
+          )}
           {section === 'Início' && <HomePage store={store} onOpenSettings={openHours} />}
           {section === 'Progresso' && <ProgressPage store={store} />}
         </main>

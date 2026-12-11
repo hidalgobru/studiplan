@@ -16,6 +16,7 @@ afterEach(cleanup);
 const click = (name: string) => userEvent.click(screen.getByRole('button', { name }));
 const fill = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 const field = (label: string) => screen.getByLabelText<HTMLInputElement>(label);
+const tab = (name: string) => userEvent.click(screen.getByRole('tab', { name }));
 const done = { onboardingCompletedAt: '2026-11-30T12:00:00.000Z' };
 const appFor = (store: DataStore) => {
   const state = { kind: 'ready' as const, store, folderName: 'x' };
@@ -34,6 +35,7 @@ describe('trocar de store (outra pasta ou recarga)', () => {
     const settings = (dailyCapMinutes: number): Partial<AppData> => ({ ...done, settings: { ...emptyData().settings, dailyCapMinutes } });
     const view = render(appFor(memoryStore(settings(360))).element);
     await click('Configurações');
+    await tab('Planejamento');
     expect(field('Máximo de estudo por dia (horas)').value).toBe('6');
     view.rerender(appFor(memoryStore(settings(120))).element);
     expect(field('Máximo de estudo por dia (horas)').value).toBe('2');
@@ -58,6 +60,7 @@ describe('formulário não salvo', () => {
   it('vale para os ajustes de Configurações, e some depois de salvar', async () => {
     render(appFor(memoryStore(done)).element);
     await click('Configurações');
+    await tab('Planejamento');
     fill('Máximo de estudo por dia (horas)', '6');
     expect(leaveAsks()).toBe(true);
     await click('Matérias');
@@ -66,6 +69,18 @@ describe('formulário não salvo', () => {
     await click('Salvar ajustes');
     await click('Matérias');
     expect(screen.getByRole('heading', { level: 2, name: 'Matérias' })).toBeTruthy();
+  });
+  it('trocar de aba em Configurações também pergunta', async () => {
+    render(appFor(memoryStore(done)).element);
+    await click('Configurações');
+    await tab('Planejamento');
+    fill('Máximo de estudo por dia (horas)', '6');
+    await tab('Período');
+    await click('Continuar editando');
+    expect(field('Máximo de estudo por dia (horas)').value).toBe('6');
+    await tab('Período');
+    await click('Descartar alterações');
+    expect(field('Nome do período')).toBeTruthy();
   });
   it('formulário aberto sem nada digitado não pergunta', async () => {
     render(appFor(memoryStore(done)).element);
@@ -89,6 +104,7 @@ describe('formulário não salvo', () => {
     const commitments = ['Estágio', 'Consulta'].map((title) => ({ id: title, title, kind: 'other' as const, weekdays: [1], start: 600, end: 660 }));
     render(appFor(memoryStore({ ...done, commitments })).element);
     await click('Configurações');
+    await tab('Compromissos');
     await click('Editar Estágio');
     for (const name of ['Editar Consulta', 'Editar Estágio', 'Remover Estágio']) {
       expect(screen.queryByRole('button', { name })).toBeNull();

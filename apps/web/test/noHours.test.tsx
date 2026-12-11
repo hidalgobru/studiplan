@@ -30,18 +30,28 @@ describe('sem horários marcados', () => {
     expect(text()).toContain('Você ainda não marcou horários para estudar.');
     expect(text()).not.toMatch(/Falta lugar|O que você pode fazer|Nenhum horário livre/);
     press('Marcar horários');
-    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 3, name: 'Horários para estudar' }));
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Horários para estudar', selected: true }));
   });
   it('no Início também', () => {
     open();
     expect(screen.queryByRole('button', { name: 'Ver alternativas' })).toBeNull();
     press('Marcar horários');
     expect(screen.getByRole('heading', { level: 2, name: 'Configurações' })).toBeTruthy();
-    expect(document.activeElement).toBe(screen.getByRole('heading', { level: 3, name: 'Horários para estudar' }));
+    expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Horários para estudar', selected: true }));
+  });
+  it('depois do atalho, a aba escolhida continua ao trocar os dados', () => {
+    const session = (store: ReturnType<typeof memoryStore>) =>
+      ({ state: { kind: 'ready' as const, store, folderName: 'x' }, subscribe: () => () => {} }) as unknown as Session;
+    const data = { onboardingCompletedAt: '2026-11-30T12:00:00.000Z', tasks: [task] };
+    const view = render(<App session={session(memoryStore(data))} />);
+    press('Marcar horários');
+    fireEvent.click(screen.getByRole('tab', { name: 'Seus dados' }));
+    view.rerender(<App session={session(memoryStore(data))} />);
+    expect(screen.getByRole('tab', { name: 'Seus dados', selected: true })).toBeTruthy();
   });
   it('pelo menu, Configurações abre no topo', () => {
     open();
     press('Configurações');
-    expect(document.activeElement).not.toBe(screen.getByRole('heading', { level: 3, name: 'Horários para estudar' }));
+    expect(screen.getByRole('tab', { name: 'Período', selected: true })).toBeTruthy();
   });
 });
