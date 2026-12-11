@@ -1,7 +1,9 @@
 // Horários como o app os guarda (minutos desde 00:00) e como a pessoa os digita ("HH:MM").
 
-/** 0 = a semana começa no domingo; 1 = na segunda (padrão). */
-export type WeekStart = 0 | 1;
+import type { WeekStart } from '../data/schema';
+
+export type { WeekStart };
+
 /** Os dias (0 = domingo) na ordem em que a tela mostra a semana. */
 export const weekOrder = (weekStart: WeekStart = 1): number[] => Array.from({ length: 7 }, (_, i) => (i + weekStart) % 7);
 export const WEEKDAY_SHORT: readonly string[] = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']; // índice 0 = domingo

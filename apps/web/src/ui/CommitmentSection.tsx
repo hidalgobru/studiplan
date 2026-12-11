@@ -1,8 +1,7 @@
 // Lista e formulário de compromissos (estágio, academia, consulta…).
 import { useState, type FormEvent } from 'react';
 import { weekStartOf, type StoredCommitment } from '../data/schema';
-import type { WeekStart } from '../domain/clock';
-import { formatClock, todayOf } from '../domain/clock';
+import { formatClock, todayOf, type WeekStart } from '../domain/clock';
 import {
   describeCommitment, otherCommitments, removeCommitment, saveCommitment, validateCommitment,
   type CommitmentErrors, type CommitmentInput,
