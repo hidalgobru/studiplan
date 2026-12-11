@@ -102,6 +102,12 @@ describe('replanejar', () => {
     expect(planSignature(data({ tasks: [task({ estimatedMinutes: 180 })] }))).not.toBe(planSignature(before));
     expect(planSignature(data({ availabilityRules: [] }))).not.toBe(planSignature(before));
   });
+  it('o começo da semana não muda a assinatura: o plano não depende de semanas', () => {
+    const before = data();
+    for (const weekStart of [0, 1] as const) {
+      expect(planSignature({ ...before, settings: { ...before.settings, weekStart } })).toBe(planSignature(before));
+    }
+  });
 });
 
 describe('datas por extenso', () => {

@@ -110,12 +110,14 @@ export function replan(data: AppData, now: Date, newId: () => string): AppData {
 
 /** Muda só quando muda algo que afeta o plano. Os blocos ficam de fora, senão replanejar chamaria replanejar. */
 export function planSignature(data: AppData): string {
+  // O começo da semana só muda a tela; o planner trabalha por dia.
+  const { weekStart: _, ...settings } = data.settings;
   return JSON.stringify([
     data.tasks.map((t) => [t.id, t.title, t.kind, t.dueDate, t.dueMinute, t.priority, t.estimatedMinutes, t.status]),
     data.commitments,
     data.availabilityRules,
     data.availabilityExceptions,
-    data.settings,
+    settings,
   ]);
 }
 
