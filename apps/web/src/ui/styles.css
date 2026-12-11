@@ -538,6 +538,8 @@ form details {
 
 .task h4 {
   margin: 0.25rem 0;
+  /* Título sem espaços (um link, um código) quebra em vez de vazar do cartão. */
+  overflow-wrap: anywhere;
 }
 
 .task details ul {
