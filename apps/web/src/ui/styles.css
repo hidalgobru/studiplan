@@ -614,7 +614,8 @@ form details {
   align-items: stretch;
 }
 
-.task-grid .actions .button {
+.task-grid .actions .button,
+.task-grid details .button {
   padding: 0.3rem 0.75rem;
   font-size: 0.9rem;
 }

@@ -5,6 +5,7 @@ import { formatClock, todayOf } from '../domain/clock';
 import { activeCourses } from '../domain/courses';
 import { countdown, formatDay, formatDuration } from '../domain/dates';
 import { completeTask, KIND_LABEL, removeTask, reopenTask, saveTask, type TaskInput } from '../domain/tasks';
+import { hasStudyTime } from '../domain/weekGrid';
 import type { DataStore } from '../storage/dataStore';
 import { ConfirmRemove } from './fields';
 import { PlanSummary } from './PlanSummary';
@@ -16,9 +17,10 @@ interface ItemProps {
   task: Task;
   store: DataStore;
   onEdit(): void;
+  onMarkHours(): void;
 }
 
-function TaskItem({ data, task, store, onEdit }: ItemProps) {
+function TaskItem({ data, task, store, onEdit, onMarkHours }: ItemProps) {
   const today = todayOf(new Date());
   const course = data.courses.find((c) => c.id === task.courseId);
   const blocks = data.blocks.filter((b) => b.taskId === task.id && b.status !== 'done' && b.date >= today);
@@ -45,7 +47,20 @@ function TaskItem({ data, task, store, onEdit }: ItemProps) {
         {task.status === 'open' && (
           <details>
             <summary>Quando estudar</summary>
-            {blocks.length === 0 && <p className="muted">Nenhum horário marcado.</p>}
+            {blocks.length === 0 && (
+              <p className="muted">
+                Nenhum horário marcado.
+                {/* Sem horário nenhum, o aviso do topo já tem este botão. */}
+                {hasStudyTime(data, today) && (
+                  <>
+                    {' '}
+                    <button type="button" className="button secondary" onClick={onMarkHours}>
+                      Marcar horários
+                    </button>
+                  </>
+                )}
+              </p>
+            )}
             <ul>
               {blocks.map((b) => (
                 <li key={b.id}>
@@ -161,7 +176,7 @@ export function TasksPage({ store, startNew, onOpenSettings }: { store: DataStor
       {shown.length === 0 && <p>Nenhuma atividade com esses filtros.</p>}
       <ul className="list task-grid" aria-label="Atividades">
         {shown.map((task) => (
-          <TaskItem key={task.id} data={data} task={task} store={store} onEdit={() => setEditing({ id: task.id })} />
+          <TaskItem key={task.id} data={data} task={task} store={store} onEdit={() => setEditing({ id: task.id })} onMarkHours={onOpenSettings} />
         ))}
       </ul>
     </>
