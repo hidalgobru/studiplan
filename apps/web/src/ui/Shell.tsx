@@ -17,7 +17,7 @@ export function Shell({ store, folderName, onChooseFolder, ...actions }: ShellPr
   const [section, setSection] = useState<Section>('Início');
   /** Aumenta a cada "+ Nova atividade": a tela recomeça já com o formulário aberto. */
   const [newTask, setNewTask] = useState(0);
-  /** Configurações aberta por um atalho de "Marcar horários": rola até a grade. */
+  /** Configurações aberta por um atalho de "Marcar horários": abre a aba de horários com o foco nela. */
   const [focusHours, setFocusHours] = useState(false);
   const [settingsTab, setSettingsTab] = useState<SettingsTab>('period');
   const forms = useUnsavedForms();
