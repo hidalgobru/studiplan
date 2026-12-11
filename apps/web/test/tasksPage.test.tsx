@@ -51,6 +51,12 @@ describe('tela Atividades', () => {
     expect(within(item('Atividade B')).getByText('Quando estudar')).toBeTruthy();
     expect(within(item('Atividade B')).getAllByRole('listitem').length).toBeGreaterThan(0);
   });
+  it('as atividades ficam numa grade', async () => {
+    await open();
+    const grid = screen.getByRole('list', { name: 'Atividades' });
+    expect(grid.classList.contains('task-grid')).toBe(true);
+    expect(within(grid).getAllByRole('heading', { level: 4 })).toHaveLength(2);
+  });
   it('filtra por matéria e por situação', async () => {
     await open({ tasks: [task('A', 3, { courseId: 'c' }), task('B', 9), task('C', 2, { status: 'completed' }), task('D', 2, { status: 'dropped' })] });
     expect(titles()).toEqual(['Atividade A', 'Atividade B']);

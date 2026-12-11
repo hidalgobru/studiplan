@@ -507,6 +507,23 @@ form details {
   margin: 0.25rem 0 0;
 }
 
+.task-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  max-width: 64rem;
+}
+
+.task-grid li.task {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.task-grid .actions .button {
+  padding: 0.3rem 0.75rem;
+  font-size: 0.9rem;
+}
+
 /* Dentro de um item, as linhas de bloco não são itens de cartão. */
 .list li details li {
   display: list-item;
@@ -535,7 +552,8 @@ form details {
 }
 
 @media (max-width: 60rem) {
-  .home-columns {
+  .home-columns,
+  .task-grid {
     grid-template-columns: 1fr;
   }
 }
