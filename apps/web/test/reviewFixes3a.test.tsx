@@ -83,6 +83,33 @@ describe('formulário não salvo', () => {
     await click('Descartar alterações');
     expect(field('Nome do período')).toBeTruthy();
   });
+  it('trocar de aba com um compromisso sendo digitado pergunta', async () => {
+    render(appFor(memoryStore(done)).element);
+    await click('Configurações');
+    await tab('Compromissos');
+    await click('+ Novo compromisso');
+    fill('Nome do compromisso', 'Estágio');
+    await tab('Seus dados');
+    await click('Continuar editando');
+    expect(field('Nome do compromisso').value).toBe('Estágio');
+    await tab('Seus dados');
+    await click('Descartar alterações');
+    expect(screen.getByRole('tab', { name: 'Seus dados', selected: true })).toBeTruthy();
+  });
+  it('trocar de aba com horários marcados e não salvos pergunta', async () => {
+    render(appFor(memoryStore(done)).element);
+    await click('Configurações');
+    await tab('Horários para estudar');
+    const cells = screen.getAllByRole('button').filter((b) => / 16:00 às 16:30$/.test(b.getAttribute('aria-label') ?? ''));
+    fireEvent.click(cells.at(-1)!, { detail: 0 });
+    expect(document.body.textContent).toContain('1 mudança não salva');
+    await tab('Planejamento');
+    await click('Continuar editando');
+    expect(document.body.textContent).toContain('1 mudança não salva');
+    await tab('Planejamento');
+    await click('Descartar alterações');
+    expect(screen.getByRole('tab', { name: 'Planejamento', selected: true })).toBeTruthy();
+  });
   it('formulário aberto sem nada digitado não pergunta', async () => {
     render(appFor(memoryStore(done)).element);
     await click('Matérias');
