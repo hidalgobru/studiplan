@@ -140,6 +140,10 @@ body {
   padding: 1.25rem 2rem;
 }
 
+.content h2 {
+  margin: 0.25rem 0 0.75rem;
+}
+
 .content h2::after {
   content: '';
   display: block;
