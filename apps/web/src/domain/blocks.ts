@@ -1,6 +1,7 @@
 import { commitmentsOn, relocateBlocks, type Block } from '@studiplan/planner';
 import type { AppData, StoredBlock } from '../data/schema';
 import { todayOf } from './clock';
+import { addDays } from './dates';
 import { buildPlanInput, replan } from './planning';
 
 const minuteOf = (now: Date) => now.getHours() * 60 + now.getMinutes();
@@ -149,6 +150,14 @@ export function placeManually(
       locked: true,
     }),
   };
+}
+
+/** Ponto de partida do formulário: o próximo horário cheio, com `minutes` (até 1 h; sem nada a estudar, 30 min). */
+export function suggestSlot(minutes: number, now: Date): { date: string; start: number; end: number } {
+  const length = minutes > 0 ? Math.min(minutes, 60) : 30;
+  const start = Math.floor(minuteOf(now) / 60) * 60 + 60;
+  if (start + length > 1440) return { date: addDays(todayOf(now), 1), start: 480, end: 480 + length };
+  return { date: todayOf(now), start, end: start + length };
 }
 
 /** Estudo que a pessoa marca para uma atividade: entra fixado, e o plano se ajusta em volta dele. */

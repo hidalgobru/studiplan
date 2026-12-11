@@ -51,14 +51,55 @@ describe('tela Atividades', () => {
     expect(within(item('Atividade B')).getByText('Quando estudar')).toBeTruthy();
     expect(within(item('Atividade B')).getAllByRole('listitem').length).toBeGreaterThan(0);
   });
-  it('cartão sem horário leva aos horários para estudar', async () => {
-    // Só há horário livre daqui a 3 dias: C, que vence hoje, fica sem horário; B, não.
-    const weekday = new Date(Date.now() + 3 * 86_400_000).getDay();
-    await open({ availabilityRules: [{ weekday, start: 480, end: 720 }], tasks: [task('B', 9), task('C', 0)] });
-    expect(within(item('Atividade C')).getByText('Nenhum horário marcado.')).toBeTruthy();
-    expect(within(item('Atividade B')).queryByRole('button', { name: 'Marcar horários' })).toBeNull();
-    await userEvent.click(within(item('Atividade C')).getByRole('button', { name: 'Marcar horários' }));
-    expect(screen.getByRole('tab', { name: 'Horários para estudar' }).getAttribute('aria-selected')).toBe('true');
+  describe('escolher horário no cartão', () => {
+    const choose = (title: string) => userEvent.click(within(item(title)).getByRole('button', { name: /^Escolher horário/ }));
+    const fillSlot = (date: string, start: string, end: string) => {
+      fill('Data', date);
+      fill('Começa às', start);
+      fill('Termina às', end);
+    };
+    it('marca um estudo fixado para a atividade', async () => {
+      const store = await open();
+      await choose('Atividade B');
+      expect(field('Data').value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(field('Começa às').value).toMatch(/^\d{2}:00$/);
+      expect(field('Termina às').value > field('Começa às').value).toBe(true);
+      fillSlot(inDays(5), '20:00', '20:30');
+      await click('Salvar horário');
+      expect(store.data.blocks.some((b) => b.taskId === 'B' && b.date === inDays(5) && b.start === 1200 && b.end === 1230 && b.locked)).toBe(true);
+      expect(item('Atividade B').textContent).toContain('20:00–20:30');
+      expect(within(item('Atividade B')).getByText('fixado')).toBeTruthy();
+      expect(screen.queryByRole('button', { name: 'Salvar horário' })).toBeNull();
+    });
+    it('recusa um horário inválido e mantém o formulário aberto', async () => {
+      const store = await open();
+      const before = store.data.blocks.length;
+      await choose('Atividade B');
+      fillSlot(inDays(5), '20:30', '20:00');
+      await click('Salvar horário');
+      expect(screen.getByText('O fim precisa ser depois do começo.')).toBeTruthy();
+      expect(field('Começa às').value).toBe('20:30');
+      expect(store.data.blocks).toHaveLength(before);
+      await click('Cancelar');
+      expect(screen.queryByRole('button', { name: 'Salvar horário' })).toBeNull();
+    });
+    it('o foco vai para a data ao abrir e volta ao botão ao fechar', async () => {
+      await open();
+      await choose('Atividade B');
+      expect(document.activeElement).toBe(field('Data'));
+      await click('Cancelar');
+      expect(document.activeElement).toBe(within(item('Atividade B')).getByRole('button', { name: /^Escolher horário/ }));
+      await choose('Atividade B');
+      fillSlot(inDays(5), '20:00', '20:30');
+      await click('Salvar horário');
+      expect(document.activeElement).toBe(within(item('Atividade B')).getByRole('button', { name: /^Escolher horário/ }));
+    });
+    it('sem horários livres também dá para escolher, e o cartão não tem o atalho de marcar horários', async () => {
+      await open({ availabilityRules: [] });
+      expect(within(item('Atividade B')).queryByRole('button', { name: 'Marcar horários' })).toBeNull();
+      await choose('Atividade B');
+      expect(screen.getByRole('button', { name: 'Salvar horário' })).toBeTruthy();
+    });
   });
   it('as atividades ficam numa grade', async () => {
     await open();

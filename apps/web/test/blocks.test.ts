@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { emptyData, parseData, serializeData, type AppData, type StoredBlock, type Task } from '../src/data/schema';
-import { addStudyBlock, couldNotDo, leavePending, markDone, pendingBlocks, placeManually, releaseBlock, undoDone } from '../src/domain/blocks';
+import { addStudyBlock, couldNotDo, leavePending, markDone, pendingBlocks, placeManually, releaseBlock, suggestSlot, undoDone } from '../src/domain/blocks';
 import { replan } from '../src/domain/planning';
 
 const now = new Date(2026, 11, 2, 10, 0); // quarta, 10:00
@@ -167,5 +167,16 @@ describe('horário escolhido para uma atividade', () => {
     expect(placed).toMatchObject({ taskId: 't', date: '2026-12-05', start: 1200, end: 1260, locked: true, status: 'planned', explanation: 'Horário escolhido por você.' });
     expect(replan(r.data, now, ids()).blocks).toContainEqual(placed);
     valid(r.data);
+  });
+});
+
+describe('horário sugerido', () => {
+  it('é o próximo horário cheio, com o tempo que falta até 1 h', () => {
+    expect(suggestSlot(120, now)).toEqual({ date: '2026-12-02', start: 660, end: 720 });
+    expect(suggestSlot(30, now)).toEqual({ date: '2026-12-02', start: 660, end: 690 });
+    expect(suggestSlot(0, now)).toEqual({ date: '2026-12-02', start: 660, end: 690 });
+  });
+  it('perto da meia-noite vai para as 8h do dia seguinte', () => {
+    expect(suggestSlot(60, new Date(2026, 11, 2, 23, 30))).toEqual({ date: '2026-12-03', start: 480, end: 540 });
   });
 });
