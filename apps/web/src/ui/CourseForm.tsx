@@ -1,6 +1,6 @@
 // Formulário de uma matéria, com seus horários de aula.
 import { useState, type FormEvent } from 'react';
-import type { AppData } from '../data/schema';
+import { weekStartOf, type AppData } from '../data/schema';
 import { formatClock, parseEnd, parseStart, validateTimes } from '../domain/clock';
 import { activeCourses, classTimesOf, COURSE_COLORS, validateCourse, type CourseInput } from '../domain/courses';
 import { TextField, WeekdayPicker } from './fields';
@@ -99,6 +99,7 @@ export function CourseForm({ data, courseId, onSave, onCancel }: CourseFormProps
           </button>
           <WeekdayPicker
             value={row.weekdays}
+            weekStart={weekStartOf(data)}
             error={rowErrors[row.key]?.weekdays}
             onChange={(weekdays) => change(row.key, { weekdays })}
           />

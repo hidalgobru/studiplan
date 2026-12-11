@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { weekStartOf } from '../data/schema';
 import { formatClock } from '../domain/clock';
 import { describeWeekdays } from '../domain/commitments';
 import { activeCourses, classTimesOf, removeCourse, saveCourse, type CourseInput } from '../domain/courses';
@@ -60,7 +61,7 @@ export function CoursesPage({ store, onFormOpen }: { store: DataStore; onFormOpe
               {course.professor && <span className="muted"> · {course.professor}</span>}
               <div className="muted">
                 {classTimesOf(data, course.id)
-                  .map((t) => `${describeWeekdays(t.weekdays)} ${formatClock(t.start)}–${formatClock(t.end)}`)
+                  .map((t) => `${describeWeekdays(t.weekdays, weekStartOf(data))} ${formatClock(t.start)}–${formatClock(t.end)}`)
                   .join('; ') || 'Sem horário de aula'}
               </div>
             </div>

@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import type { AppData, Task } from '../data/schema';
+import { weekStartOf, type AppData, type Task } from '../data/schema';
 import { blocksOn, dayAgenda, dayLoad, hasFreeTime } from '../domain/calendar';
-import { formatClock, todayOf } from '../domain/clock';
+import { formatClock, todayOf, weekOrder, WEEKDAY_SHORT } from '../domain/clock';
 import { addDays, formatDay, monthGrid, startOfWeek } from '../domain/dates';
 import type { DataStore } from '../storage/dataStore';
 import { BlockCard, type BlockActions } from './BlockCard';
@@ -10,7 +10,6 @@ import { useData } from './useData';
 type View = 'Dia' | 'Semana' | 'Mês';
 const VIEWS: View[] = ['Dia', 'Semana', 'Mês'];
 const MONTHS = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
-const WEEK_HEADER = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
 
 const monthTitle = (date: string) => `${MONTHS[Number(date.slice(5, 7)) - 1]} de ${date.slice(0, 4)}`;
 
@@ -47,10 +46,10 @@ function DayView({ store, data, date, actions }: { store: DataStore; data: AppDa
 }
 
 function WeekView({ data, date, onOpenDay }: { data: AppData; date: string; onOpenDay(date: string): void }) {
-  const monday = startOfWeek(date);
+  const first = startOfWeek(date, weekStartOf(data));
   return (
     <div className="week">
-      {Array.from({ length: 7 }, (_, i) => addDays(monday, i)).map((day) => (
+      {Array.from({ length: 7 }, (_, i) => addDays(first, i)).map((day) => (
         <section key={day} aria-label={formatDay(day)} className={day === todayOf(new Date()) ? 'week-day today' : 'week-day'}>
           <button type="button" className="day-link" aria-label={`Abrir ${formatDay(day)}`} onClick={() => onOpenDay(day)}>
             {formatDay(day)}
@@ -84,7 +83,7 @@ function MonthView({ data, date, onOpenDay }: { data: AppData; date: string; onO
     <table role="grid" aria-label={monthTitle(date)} className="month">
       <thead>
         <tr>
-          {WEEK_HEADER.map((d) => (
+          {weekOrder(weekStartOf(data)).map((d) => WEEKDAY_SHORT[d]!).map((d) => (
             <th key={d} scope="col">
               {d}
             </th>
@@ -92,7 +91,7 @@ function MonthView({ data, date, onOpenDay }: { data: AppData; date: string; onO
         </tr>
       </thead>
       <tbody>
-        {monthGrid(date).map((week) => (
+        {monthGrid(date, weekStartOf(data)).map((week) => (
           <tr key={week[0]}>
             {week.map((day) => {
               const load = dayLoad(data, day);
@@ -139,8 +138,8 @@ export function Calendar({ store, actions }: { store: DataStore; actions: BlockA
     setDate(day);
     setView('Dia');
   };
-  const monday = startOfWeek(date);
-  const title = view === 'Dia' ? formatDay(date) : view === 'Semana' ? `${formatDay(monday)} – ${formatDay(addDays(monday, 6))}` : monthTitle(date);
+  const first = startOfWeek(date, weekStartOf(data));
+  const title = view === 'Dia' ? formatDay(date) : view === 'Semana' ? `${formatDay(first)} – ${formatDay(addDays(first, 6))}` : monthTitle(date);
 
   return (
     <section className="calendar" aria-label="Calendário">

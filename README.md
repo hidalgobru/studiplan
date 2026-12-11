@@ -30,6 +30,7 @@ npm run build   # gera apps/web/dist/index.html, um arquivo único que abre com 
 
 - **Rotina:** período, matérias com horários de aula, compromissos e os horários para estudar, marcados semana a semana (com setas para ir e voltar) e salvos só naquela semana ou para todas as semanas. **Voltar à rotina** desfaz os ajustes de uma semana.
 - **Atividades:** trabalhos, provas, seminários e outros, com prazo e estimativa de horas. O plano é refeito quando algo muda e quando o app é aberto em um novo dia. O que não cabe aparece como falta de tempo, com alternativas.
+- **Semana:** começa na segunda ou no domingo, à sua escolha, em Configurações > Planejamento.
 - **Início:** próximos eventos (provas e prazos) e o calendário em Dia, Semana e Mês. Cada bloco tem **Feito** (fica riscado, com Desfazer) e **Não consegui** (vai para o próximo horário livre, com Desfazer por 6 segundos; sem horário antes do prazo, você escolhe outro horário, vê as alternativas ou deixa pendente).
 - **Pendências:** blocos de dias anteriores sem marcação aparecem no topo do Início; o plano do novo dia espera as respostas.
 - **Alternativas:** quando falta tempo, reduzir a estimativa ou pedir novo prazo podem ser aplicados com um clique.
