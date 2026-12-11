@@ -2,7 +2,9 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
+import { emptyData } from '../src/data/schema';
 import { todayOf } from '../src/domain/clock';
+import { addDays, startOfWeek } from '../src/domain/dates';
 import { saveCourse } from '../src/domain/courses';
 import { SettingsPage } from '../src/ui/SettingsPage';
 import { Shell } from '../src/ui/Shell';
@@ -121,6 +123,16 @@ describe('configurações', () => {
     await click('+ Novo compromisso');
     const days = screen.getByRole('group', { name: 'Dias' });
     expect([...days.querySelectorAll('label')].map((l) => l.textContent)).toEqual(['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']);
+  });
+  it('trocar o começo da semana leva a grade para a semana de hoje', async () => {
+    setup({ settings: { ...emptyData().settings, weekStart: 0 } });
+    const today = todayOf(new Date());
+    const first = startOfWeek(today, 1);
+    const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`;
+    await userEvent.click(screen.getByRole('radio', { name: 'Segunda' }));
+    await click('Salvar ajustes');
+    expect(screen.getByRole('heading', { level: 4, name: `${dm(first)} – ${dm(addDays(first, 6))}` })).toBeTruthy();
+    expect(document.body.textContent).not.toContain('Semanas passadas são só para consulta');
   });
   it('o menu abre a página', async () => {
     render(

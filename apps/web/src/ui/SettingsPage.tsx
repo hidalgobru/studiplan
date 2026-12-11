@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { weekStartOf } from '../data/schema';
 import { setFree } from '../domain/availability';
 import { todayOf } from '../domain/clock';
 import { currentPeriod, savePeriod } from '../domain/period';
@@ -55,7 +56,8 @@ export function SettingsPage({ store, focusHours = false }: { store: DataStore; 
         <h3 ref={hours} tabIndex={-1}>
           Horários para estudar
         </h3>
-        <WeekPlanner store={store} />
+        {/* Recriada ao trocar o começo da semana, para mostrar a semana de hoje no novo formato. */}
+        <WeekPlanner key={weekStartOf(data)} store={store} />
       </section>
       <section className="narrow">
         <h3>Planejamento</h3>
