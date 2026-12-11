@@ -6,7 +6,10 @@ import { parseStart, todayOf } from './clock';
 export type TaskKind = Task['kind'];
 
 export const KIND_LABEL: Record<TaskKind, string> = { assignment: 'Trabalho', exam: 'Prova', seminar: 'Seminário', other: 'Outro' };
-export const SUGGESTED_HOURS: Record<TaskKind, number> = { assignment: 4, exam: 6, seminar: 3, other: 2 };
+export type EstimateUnit = 'min' | 'h';
+export const SUGGESTED_MINUTES: Record<TaskKind, number> = { assignment: 240, exam: 360, seminar: 180, other: 120 };
+/** Opções rápidas do formulário, em minutos. */
+export const QUICK_MINUTES = [15, 30, 45, 60, 120, 240, 480];
 export const defaultPriority = (kind: TaskKind): 1 | 2 | 3 => (kind === 'exam' ? 3 : 2);
 
 /** O que o formulário tem: textos como a pessoa digitou. */
@@ -16,15 +19,22 @@ export interface TaskInput {
   courseId: string | null;
   dueDate: string;
   dueTime: string; // "" = até o fim do dia
-  estimateHours: string; // aceita vírgula
+  estimate: string; // aceita vírgula
+  estimateUnit: EstimateUnit;
   priority: 1 | 2 | 3;
 }
 
 export type TaskErrors = Partial<Record<'title' | 'dueDate' | 'dueTime' | 'estimateHours', string>>;
 
-const hoursOf = (text: string): number => Number(text.trim().replace(',', '.') || NaN);
-/** A grade do plano é de 15 minutos: a estimativa é arredondada para cima. */
-const minutesOf = (text: string): number => Math.ceil(Math.round(hoursOf(text) * 60) / 15) * 15;
+const typedMinutes = (i: TaskInput): number =>
+  Number(i.estimate.trim().replace(',', '.') || NaN) * (i.estimateUnit === 'h' ? 60 : 1);
+/** A grade do plano é de 15 minutos: o tempo é arredondado para cima. */
+const minutesOf = (i: TaskInput): number => Math.ceil(Math.round(typedMinutes(i)) / 15) * 15;
+
+/** Como mostrar um tempo salvo: horas quando é um número inteiro de horas, senão minutos. */
+export function naturalEstimate(minutes: number): { estimate: string; estimateUnit: EstimateUnit } {
+  return minutes % 60 === 0 ? { estimate: String(minutes / 60), estimateUnit: 'h' } : { estimate: String(minutes), estimateUnit: 'min' };
+}
 const dueMinuteOf = (time: string): number => (time ? (parseStart(time) ?? 1440) : 1440);
 
 export function validateTask(i: TaskInput, now: Date, editing: boolean): TaskErrors {
@@ -32,8 +42,8 @@ export function validateTask(i: TaskInput, now: Date, editing: boolean): TaskErr
   if (!i.title.trim()) errors.title = 'Dê um título à atividade.';
   if (!i.dueDate) errors.dueDate = 'Informe o prazo.';
   if (i.kind === 'exam' && !i.dueTime) errors.dueTime = 'Informe a hora da prova.';
-  const hours = hoursOf(i.estimateHours);
-  if (!(hours >= 0.25 && hours <= 999)) errors.estimateHours = 'Informe quantas horas, entre 0,25 e 999.';
+  const minutes = typedMinutes(i);
+  if (!(minutes >= 15 && minutes <= 999 * 60)) errors.estimateHours = 'Informe um tempo entre 15 min e 999 h.';
   // Ao editar, um prazo vencido é a própria situação da atividade e não impede salvar.
   if (!editing && i.dueDate) {
     const today = todayOf(now);
@@ -59,7 +69,7 @@ export function saveTask(
     dueDate: i.dueDate,
     dueMinute: dueMinuteOf(i.dueTime),
     priority: i.priority,
-    estimatedMinutes: minutesOf(i.estimateHours),
+    estimatedMinutes: minutesOf(i),
   };
   const revisions =
     existing?.estimatedMinutes === task.estimatedMinutes

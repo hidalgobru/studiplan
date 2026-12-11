@@ -40,7 +40,7 @@ function TaskItem({ data, task, store, onEdit }: ItemProps) {
           )}
           {formatDay(task.dueDate)}
           {time}
-          {task.status === 'open' && ` · ${countdown(task.dueDate, today)}`} · estimativa {formatDuration(task.estimatedMinutes)}
+          {task.status === 'open' && ` · ${countdown(task.dueDate, today)}`} · tempo de estudo {formatDuration(task.estimatedMinutes)}
         </div>
         {task.status === 'open' && (
           <details>

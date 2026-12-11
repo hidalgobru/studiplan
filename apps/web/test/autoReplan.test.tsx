@@ -47,7 +47,7 @@ describe('replanejamento automático', () => {
   });
   it('salvar uma atividade gera blocos; apagar a disponibilidade os remove', () => {
     const { store, updates } = setup({ availabilityRules: rules });
-    const input = { kind: 'assignment' as const, title: 'Lista', courseId: null, dueDate: inDays(5), dueTime: '', estimateHours: '2', priority: 2 as const };
+    const input = { kind: 'assignment' as const, title: 'Lista', courseId: null, dueDate: inDays(5), dueTime: '', estimate: '2', estimateUnit: 'h' as const, priority: 2 as const };
     store.update((d) => saveTask(d, input, null, new Date(), () => crypto.randomUUID()).data);
     expect(store.data.blocks.length).toBeGreaterThan(0);
     expect(updates()).toBe(2); // a mudança e um replanejamento, sem laço

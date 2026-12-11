@@ -6,11 +6,14 @@ import {
   defaultPriority,
   doneMinutes,
   KIND_LABEL,
+  naturalEstimate,
+  QUICK_MINUTES,
   removeTask,
   reopenTask,
   saveTask,
-  SUGGESTED_HOURS,
+  SUGGESTED_MINUTES,
   validateTask,
+  type EstimateUnit,
   type TaskInput,
 } from '../src/domain/tasks';
 
@@ -26,7 +29,8 @@ const input = (extra: Partial<TaskInput> = {}): TaskInput => ({
   courseId: null,
   dueDate: '2026-12-10',
   dueTime: '',
-  estimateHours: '4',
+  estimate: '4',
+  estimateUnit: 'h',
   priority: 2,
   ...extra,
 });
@@ -37,7 +41,8 @@ const block = (id: string, status: StoredBlock['status'], taskId: string): Store
 describe('regras de atividades', () => {
   it('rótulos, estimativas sugeridas e prioridade padrão', () => {
     expect(KIND_LABEL).toEqual({ assignment: 'Trabalho', exam: 'Prova', seminar: 'Seminário', other: 'Outro' });
-    expect(SUGGESTED_HOURS).toEqual({ assignment: 4, exam: 6, seminar: 3, other: 2 });
+    expect(SUGGESTED_MINUTES).toEqual({ assignment: 240, exam: 360, seminar: 180, other: 120 });
+    expect(QUICK_MINUTES).toEqual([15, 30, 45, 60, 120, 240, 480]);
     expect(['assignment', 'exam', 'seminar', 'other'].map((k) => defaultPriority(k as TaskInput['kind']))).toEqual([2, 3, 2, 2]);
   });
   it('campos obrigatórios', () => {
@@ -53,23 +58,39 @@ describe('regras de atividades', () => {
     }
     expect(validateTask(input({ dueDate: '2026-12-01' }), now, false)).toEqual({});
   });
-  it.each(['', '0', '1000', 'abc', '-2'])('estimativa "%s" é recusada', (estimateHours) => {
-    expect(validateTask(input({ estimateHours }), now, false).estimateHours).toBe('Informe quantas horas, entre 0,25 e 999.');
+  it.each([['', 'h'], ['0', 'h'], ['1000', 'h'], ['abc', 'min'], ['-2', 'h'], ['10', 'min']] as const)(
+    'tempo "%s %s" é recusado',
+    (estimate, estimateUnit) => {
+      expect(validateTask(input({ estimate, estimateUnit }), now, false).estimateHours).toBe('Informe um tempo entre 15 min e 999 h.');
+    },
+  );
+  it('minutos ou horas viram minutos', () => {
+    const save = (estimate: string, estimateUnit: EstimateUnit) =>
+      saveTask(emptyData(), input({ estimate, estimateUnit }), null, now, ids()).data.tasks[0]!.estimatedMinutes;
+    expect(save('15', 'min')).toBe(15);
+    expect(save('45', 'min')).toBe(45);
+    expect(save('3', 'h')).toBe(180);
+    expect(save('1,5', 'h')).toBe(90);
+    expect(save('20', 'min')).toBe(30);
+  });
+  it('unidade natural ao editar', () => {
+    expect(naturalEstimate(180)).toEqual({ estimate: '3', estimateUnit: 'h' });
+    expect(naturalEstimate(90)).toEqual({ estimate: '90', estimateUnit: 'min' });
   });
   it('salvar converte hora e horas', () => {
-    const { data, id } = saveTask(emptyData(), input({ estimateHours: '1,5' }), null, now, ids());
+    const { data, id } = saveTask(emptyData(), input({ estimate: '1,5' }), null, now, ids());
     expect(data.tasks).toEqual([
       {
         id, courseId: null, title: 'Lista 1', kind: 'assignment', dueDate: '2026-12-10', dueMinute: 1440,
         priority: 2, estimatedMinutes: 90, status: 'open', createdAt: now.toISOString(), completedAt: null,
       },
     ]);
-    const timed = saveTask(emptyData(), input({ dueTime: '14:00', estimateHours: '1.5' }), null, now, ids()).data.tasks[0]!;
+    const timed = saveTask(emptyData(), input({ dueTime: '14:00', estimate: '1.5' }), null, now, ids()).data.tasks[0]!;
     expect([timed.dueMinute, timed.estimatedMinutes]).toEqual([840, 90]);
     valid(data);
   });
   it('a estimativa é arredondada para a grade de 15 minutos', () => {
-    expect(saveTask(emptyData(), input({ estimateHours: '1,1' }), null, now, ids()).data.tasks[0]!.estimatedMinutes).toBe(75);
+    expect(saveTask(emptyData(), input({ estimate: '1,1' }), null, now, ids()).data.tasks[0]!.estimatedMinutes).toBe(75);
   });
   it('a revisão da estimativa só entra quando ela muda', () => {
     const newId = ids();
@@ -79,7 +100,7 @@ describe('regras de atividades', () => {
     expect(renamed.id).toBe(first.id);
     expect(renamed.data.tasks).toHaveLength(1);
     expect(renamed.data.estimateRevisions).toHaveLength(1);
-    const bigger = saveTask(renamed.data, input({ estimateHours: '6' }), first.id, now, newId);
+    const bigger = saveTask(renamed.data, input({ estimate: '6' }), first.id, now, newId);
     expect(bigger.data.estimateRevisions.map((r) => r.minutes)).toEqual([240, 360]);
     valid(bigger.data);
   });
