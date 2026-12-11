@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppData } from '../src/data/schema';
 import type { Session } from '../src/session/session';
@@ -41,6 +41,17 @@ describe('grade por semana', () => {
     open({ settings: { dailyCapMinutes: 240, bufferRatio: 0.2, horizonDays: 14, marginMinutes: 1440, weekStart: 0 } });
     expect(screen.getByRole('heading', { level: 4, name: '29/11 – 05/12' })).toBeTruthy();
     expect(cell('domingo, 29/11')).toBeTruthy();
+  });
+  it('controles e avisos ficam no painel da semana', () => {
+    open();
+    const side = () => within(screen.getByRole('complementary', { name: 'Semana e avisos' }));
+    for (const name of ['Próxima semana', 'Hoje', 'Mostrar madrugada']) expect(side().getByRole('button', { name })).toBeTruthy();
+    expect(side().getByText(/livres nesta semana/)).toBeTruthy();
+    paint('quinta, 03/12');
+    expect(side().getByRole('button', { name: 'Salvar só nesta semana' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^quinta, 03\/12, 05:00/ })).toBeNull();
+    fireEvent.click(side().getByRole('button', { name: 'Mostrar madrugada' }));
+    expect(screen.getByRole('button', { name: /^quinta, 03\/12, 05:00/ })).toBeTruthy();
   });
   it('marcar não grava até salvar; só nesta semana', () => {
     const store = open();
