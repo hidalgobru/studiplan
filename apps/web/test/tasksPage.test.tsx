@@ -51,6 +51,15 @@ describe('tela Atividades', () => {
     expect(within(item('Atividade B')).getByText('Quando estudar')).toBeTruthy();
     expect(within(item('Atividade B')).getAllByRole('listitem').length).toBeGreaterThan(0);
   });
+  it('cartão sem horário leva aos horários para estudar', async () => {
+    // Só há horário livre daqui a 3 dias: C, que vence hoje, fica sem horário; B, não.
+    const weekday = new Date(Date.now() + 3 * 86_400_000).getDay();
+    await open({ availabilityRules: [{ weekday, start: 480, end: 720 }], tasks: [task('B', 9), task('C', 0)] });
+    expect(within(item('Atividade C')).getByText('Nenhum horário marcado.')).toBeTruthy();
+    expect(within(item('Atividade B')).queryByRole('button', { name: 'Marcar horários' })).toBeNull();
+    await userEvent.click(within(item('Atividade C')).getByRole('button', { name: 'Marcar horários' }));
+    expect(screen.getByRole('tab', { name: 'Horários para estudar' }).getAttribute('aria-selected')).toBe('true');
+  });
   it('as atividades ficam numa grade', async () => {
     await open();
     const grid = screen.getByRole('list', { name: 'Atividades' });
