@@ -35,7 +35,7 @@ describe('nova atividade', () => {
     const order = [...document.querySelectorAll('form legend, form label[for], form summary, form button[type=submit]')].map(
       (el) => el.textContent,
     );
-    expect(order).toEqual(['Tipo', 'Título', 'Matéria', 'Data do prazo', 'Hora (opcional)', 'Estimativa', 'Mais opções', 'Prioridade', 'Salvar e planejar']);
+    expect(order).toEqual(['Tipo', 'Título', 'Matéria', 'Data do prazo', 'Hora (opcional)', 'Quanto tempo você quer separar para estudar para isso?', 'Mais opções', 'Prioridade', 'Salvar e planejar']);
   });
   it('o professor aparece ao escolher a matéria, só para leitura', async () => {
     await open();
@@ -54,14 +54,43 @@ describe('nova atividade', () => {
     await pick('Seminário');
     expect(checked('2 h')).toBe(true);
   });
-  it('outro valor aceita vírgula', async () => {
+  it('outro valor aceita vírgula, em horas por padrão', async () => {
     const store = await open();
     fill('Título', 'Lista');
     fill('Data do prazo', inDays(5));
     await pick('Outro valor');
-    fill('Horas de estudo', '1,5');
+    expect(screen.getByLabelText<HTMLSelectElement>('Unidade').value).toBe('h');
+    fill('Tempo', '1,5');
     await click('Salvar e planejar');
     expect(store.data.tasks[0]).toMatchObject({ title: 'Lista', estimatedMinutes: 90, priority: 2 });
+  });
+  it('outro valor em minutos', async () => {
+    const store = await open();
+    fill('Título', 'Lista');
+    fill('Data do prazo', inDays(5));
+    await pick('Outro valor');
+    fill('Unidade', 'min');
+    fill('Tempo', '50');
+    await click('Salvar e planejar');
+    expect(store.data.tasks[0]!.estimatedMinutes).toBe(60);
+  });
+  it('opções rápidas em minutos', async () => {
+    const store = await open();
+    expect(checked('15 min')).toBe(false);
+    fill('Título', 'Lista');
+    fill('Data do prazo', inDays(5));
+    await pick('45 min');
+    await click('Salvar e planejar');
+    expect(store.data.tasks[0]!.estimatedMinutes).toBe(45);
+  });
+  it('15 min viram um bloco de 15 min', async () => {
+    const store = await open();
+    fill('Título', 'Leitura');
+    fill('Data do prazo', inDays(5));
+    await pick('15 min');
+    await click('Salvar e planejar');
+    const blocks = store.data.blocks.filter((b) => b.taskId === store.data.tasks[0]!.id);
+    expect(blocks.map((b) => b.end - b.start)).toEqual([15]);
   });
   it('com erro, as mensagens ficam nos campos e nada é salvo', async () => {
     const store = await open();
@@ -97,7 +126,7 @@ describe('nova atividade', () => {
     fill('Título', 'Projeto');
     fill('Data do prazo', inDays(2));
     await pick('Outro valor');
-    fill('Horas de estudo', '200');
+    fill('Tempo', '200');
     await click('Salvar e planejar');
     expect(text()).toMatch(/Falta lugar para .* de estudo de "Projeto"/);
     expect(text()).toContain('O que você pode fazer');

@@ -46,7 +46,7 @@ describe('tela Atividades', () => {
     expect(item('Atividade A').textContent).toContain('Prova');
     expect(item('Atividade A').textContent).toContain('Cálculo');
     expect(item('Atividade A').textContent).toContain('às 14:00 · em 3 dias');
-    expect(item('Atividade A').textContent).toContain('estimativa 1 h 30');
+    expect(item('Atividade A').textContent).toContain('tempo de estudo 1 h 30');
     expect(item('Atividade B').textContent).toContain('Trabalho');
     expect(within(item('Atividade B')).getByText('Quando estudar')).toBeTruthy();
     expect(within(item('Atividade B')).getAllByRole('listitem').length).toBeGreaterThan(0);
@@ -82,8 +82,11 @@ describe('tela Atividades', () => {
     expect(field('Matéria').value).toBe('c');
     expect(field('Hora da prova').value).toBe('14:00');
     expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Outro valor' }).checked).toBe(true);
-    expect(field('Horas de estudo').value).toBe('1,5');
-    await click('Cancelar');
+    expect(field('Tempo').value).toBe('90');
+    expect(screen.getByLabelText<HTMLSelectElement>('Unidade').value).toBe('min');
+    await click('Salvar e planejar');
+    expect(store.data.tasks.find((t) => t.id === 'A')!.estimatedMinutes).toBe(90);
+    await click('Ver todas as atividades');
     await click('Remover Atividade A');
     expect(store.data.tasks).toHaveLength(2);
     await click('Confirmar remoção');

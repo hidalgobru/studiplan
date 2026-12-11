@@ -458,6 +458,14 @@ legend {
   margin-bottom: 0;
 }
 
+.choices .other-time {
+  flex-basis: 100%;
+}
+
+.choices .other-time .field {
+  flex: 0 1 8rem;
+}
+
 form details {
   margin-bottom: 1rem;
 }

@@ -1,14 +1,25 @@
-// Formulário de uma atividade, na ordem do desenho: tipo, título, matéria, prazo, estimativa.
+// Formulário de uma atividade, na ordem do desenho: tipo, título, matéria, prazo, tempo de estudo.
 import { useId, useState, type FormEvent } from 'react';
 import type { AppData } from '../data/schema';
 import { formatClock } from '../domain/clock';
 import { activeCourses } from '../domain/courses';
-import { defaultPriority, KIND_LABEL, SUGGESTED_HOURS, validateTask, type TaskErrors, type TaskInput, type TaskKind } from '../domain/tasks';
+import { formatDuration } from '../domain/dates';
+import {
+  defaultPriority,
+  KIND_LABEL,
+  naturalEstimate,
+  QUICK_MINUTES,
+  SUGGESTED_MINUTES,
+  validateTask,
+  type EstimateUnit,
+  type TaskErrors,
+  type TaskInput,
+  type TaskKind,
+} from '../domain/tasks';
 import { ErrorText, TextField } from './fields';
 import { useUnsaved } from './unsaved';
 
 const KINDS = Object.keys(KIND_LABEL) as TaskKind[];
-const HOURS = [1, 2, 4, 8];
 const PRIORITIES = [
   [1, 'Baixa'],
   [2, 'Média'],
@@ -24,29 +35,30 @@ interface TaskFormProps {
 
 export function TaskForm({ data, taskId, onSave, onCancel }: TaskFormProps) {
   const task = data.tasks.find((t) => t.id === taskId);
-  const savedHours = task ? task.estimatedMinutes / 60 : null;
+  const saved = task?.estimatedMinutes ?? null;
   const [kind, setKind] = useState<TaskKind>(task?.kind ?? 'assignment');
   const [title, setTitle] = useState(task?.title ?? '');
   const [courseId, setCourseId] = useState(task?.courseId ?? '');
   const [dueDate, setDueDate] = useState(task?.dueDate ?? '');
   const [dueTime, setDueTime] = useState(task && task.dueMinute < 1440 ? formatClock(task.dueMinute) : '');
-  // null = ainda segue a sugestão do tipo; 'other' = valor digitado
+  // null = ainda segue a sugestão do tipo; número = minutos de uma opção; 'other' = valor digitado
   const [choice, setChoice] = useState<number | 'other' | null>(() =>
-    savedHours === null ? null : [...HOURS, SUGGESTED_HOURS[task!.kind]].includes(savedHours) ? savedHours : 'other',
+    saved === null ? null : [...QUICK_MINUTES, SUGGESTED_MINUTES[task!.kind]].includes(saved) ? saved : 'other',
   );
-  const [typedHours, setTypedHours] = useState(savedHours === null ? '' : String(savedHours).replace('.', ','));
+  const [typed, setTyped] = useState(saved === null ? '' : naturalEstimate(saved).estimate);
+  const [unit, setUnit] = useState<EstimateUnit>(saved === null ? 'h' : naturalEstimate(saved).estimateUnit);
   const [chosenPriority, setPriority] = useState<1 | 2 | 3 | null>(task?.priority ?? null);
   const [errors, setErrors] = useState<TaskErrors>({});
 
-  const typed = JSON.stringify([kind, title, courseId, dueDate, dueTime, choice, typedHours, chosenPriority]);
-  const [untouched] = useState(typed);
-  useUnsaved(typed !== untouched);
+  const snapshot = JSON.stringify([kind, title, courseId, dueDate, dueTime, choice, typed, unit, chosenPriority]);
+  const [untouched] = useState(snapshot);
+  useUnsaved(snapshot !== untouched);
 
   const id = useId();
-  const suggested = SUGGESTED_HOURS[kind];
+  const suggested = SUGGESTED_MINUTES[kind];
   const selected = choice ?? suggested;
   const priority = chosenPriority ?? defaultPriority(kind);
-  const options = [...new Set([...HOURS, suggested, ...(typeof selected === 'number' ? [selected] : [])])].sort((a, b) => a - b);
+  const options = [...new Set([...QUICK_MINUTES, suggested, ...(typeof selected === 'number' ? [selected] : [])])].sort((a, b) => a - b);
   // Uma matéria arquivada continua na lista da atividade que já era dela.
   const archived = data.courses.find((c) => c.id === task?.courseId && c.archivedAt);
   const courses = [...activeCourses(data), ...(archived ? [archived] : [])];
@@ -60,7 +72,7 @@ export function TaskForm({ data, taskId, onSave, onCancel }: TaskFormProps) {
       courseId: courseId || null,
       dueDate,
       dueTime,
-      estimateHours: selected === 'other' ? typedHours : String(selected),
+      ...(selected === 'other' ? { estimate: typed, estimateUnit: unit } : { estimate: String(selected), estimateUnit: 'min' as const }),
       priority,
     };
     const found = validateTask(input, new Date(), task !== undefined);
@@ -110,11 +122,12 @@ export function TaskForm({ data, taskId, onSave, onCancel }: TaskFormProps) {
         />
       </div>
       <fieldset className="choices" aria-describedby={errors.estimateHours ? `${id}-estimate` : undefined}>
-        <legend>Estimativa</legend>
-        {options.map((hours) => (
-          <label key={hours}>
-            <input type="radio" name={`${id}-hours`} checked={selected === hours} onChange={() => setChoice(hours)} />
-            {String(hours).replace('.', ',')} h{hours === suggested ? ' (sugerido)' : ''}
+        <legend>Quanto tempo você quer separar para estudar para isso?</legend>
+        {options.map((minutes) => (
+          <label key={minutes}>
+            <input type="radio" name={`${id}-hours`} checked={selected === minutes} onChange={() => setChoice(minutes)} />
+            {formatDuration(minutes)}
+            {minutes === suggested ? ' (sugerido)' : ''}
           </label>
         ))}
         <label>
@@ -122,7 +135,16 @@ export function TaskForm({ data, taskId, onSave, onCancel }: TaskFormProps) {
           Outro valor
         </label>
         {selected === 'other' && (
-          <TextField label="Horas de estudo" inputMode="decimal" value={typedHours} onChange={(e) => setTypedHours(e.target.value)} />
+          <div className="row other-time">
+            <TextField label="Tempo" inputMode="decimal" value={typed} onChange={(e) => setTyped(e.target.value)} />
+            <div className="field">
+              <label htmlFor={`${id}-unit`}>Unidade</label>
+              <select id={`${id}-unit`} value={unit} onChange={(e) => setUnit(e.target.value as EstimateUnit)}>
+                <option value="min">min</option>
+                <option value="h">h</option>
+              </select>
+            </div>
+          </div>
         )}
         {errors.estimateHours && <ErrorText id={`${id}-estimate`}>{errors.estimateHours}</ErrorText>}
       </fieldset>
