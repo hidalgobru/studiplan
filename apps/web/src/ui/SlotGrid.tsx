@@ -38,10 +38,13 @@ interface SlotGridProps {
   showEarly: boolean;
   readOnly?: boolean;
   onPaint(column: number, window: TimeWindow, free: boolean): void;
+  /** Com `night`, quem usa a grade desenha o botão da madrugada em outro lugar. */
+  night?: boolean;
 }
 
-export function SlotGrid({ columns, showEarly, readOnly = false, onPaint }: SlotGridProps) {
-  const [night, setNight] = useState(false);
+export function SlotGrid({ columns, showEarly, readOnly = false, onPaint, night: outerNight }: SlotGridProps) {
+  const [ownNight, setNight] = useState(false);
+  const night = outerNight ?? ownNight;
   const [focus, setFocus] = useState({ row: 0, column: 0 });
   /** Durante o arrasto: true pinta, false apaga. */
   const painting = useRef<boolean | null>(null);
@@ -100,7 +103,7 @@ export function SlotGrid({ columns, showEarly, readOnly = false, onPaint }: Slot
 
   return (
     <>
-      {!showEarly && (
+      {!showEarly && outerNight === undefined && (
         <button type="button" className="button secondary" onClick={() => setNight(!night)}>
           {night ? 'Ocultar madrugada' : 'Mostrar madrugada'}
         </button>

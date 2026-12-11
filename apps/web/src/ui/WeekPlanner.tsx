@@ -31,6 +31,7 @@ export function WeekPlanner({ store }: { store: DataStore }) {
   const [start, setStart] = useState(currentStart);
   const [pending, setPending] = useState<Map<string, SlotChange>>(() => new Map());
   const [saved, setSaved] = useState<'week' | 'all' | null>(null);
+  const [night, setNight] = useState(false);
   const changes = [...pending.values()];
   const past = start < currentStart;
   useUnsaved(changes.length > 0);
@@ -84,64 +85,74 @@ export function WeekPlanner({ store }: { store: DataStore }) {
   const hasPast = changes.some((c) => c.date < today);
   const onlyPast = changes.length > 0 && changes.every((c) => c.date < today);
   const locked = changes.length > 0;
+  const early = columns.some((c) => c.free.some((w) => w.start < EARLY_START));
 
   return (
-    <>
-      <div className="week-nav">
-        <button type="button" className="button secondary" aria-label="Semana anterior" disabled={locked} onClick={() => goTo(addDays(start, -7))}>
-          ‹
-        </button>
-        <h4>
-          {dayMonth(dates[0]!)} – {dayMonth(dates[6]!)}
-        </h4>
-        <button type="button" className="button secondary" aria-label="Próxima semana" disabled={locked} onClick={() => goTo(addDays(start, 7))}>
-          ›
-        </button>
-        <button type="button" className="button secondary" disabled={locked} onClick={() => goTo(currentStart)}>
-          Hoje
-        </button>
-      </div>
-      <p>
-        <strong>{formatHours(total)} livres nesta semana</strong>
-        <span className="muted"> · {PAINT_HINT} Em cinza: aulas e compromissos.</span>
-      </p>
-      {past && (
-        <p className="muted">Semanas passadas são só para consulta: elas mostram a rotina atual e os ajustes feitos para elas.</p>
-      )}
-      {!past && !locked && hasAdjustments(data, start) && (
-        <p>
-          Esta semana tem ajustes próprios.{' '}
-          <button type="button" className="button secondary" onClick={() => store.update((d) => resetWeek(d, start))}>
-            Voltar à rotina
+    <div className="week-layout">
+      {/* No DOM antes da grade, para a leitura e o Tab passarem pelos controles primeiro; na tela larga fica à direita. */}
+      <aside className="week-side" aria-label="Semana e avisos">
+        <div className="week-nav">
+          <button type="button" className="button secondary" aria-label="Semana anterior" disabled={locked} onClick={() => goTo(addDays(start, -7))}>
+            ‹
           </button>
-        </p>
-      )}
-      {saved && (
-        <p role="status">{saved === 'week' ? 'Horários salvos para esta semana.' : 'Horários salvos para todas as semanas.'}</p>
-      )}
-      {locked && (
-        <div className="card unsaved-grid">
-          <strong>{changes.length === 1 ? '1 mudança não salva' : `${changes.length} mudanças não salvas`}</strong>
-          {hasPast && <p className="muted">Dias que já passaram só mudam ao salvar para todas as semanas.</p>}
-          <div className="actions">
-            <button type="button" className="button" disabled={onlyPast} onClick={() => save('week')}>
-              Salvar só nesta semana
-            </button>
-            <button type="button" className="button" onClick={() => save('all')}>
-              Salvar para todas as semanas
-            </button>
-            <button type="button" className="button secondary" onClick={() => setPending(new Map())}>
-              Descartar
-            </button>
-          </div>
+          <h4>
+            {dayMonth(dates[0]!)} – {dayMonth(dates[6]!)}
+          </h4>
+          <button type="button" className="button secondary" aria-label="Próxima semana" disabled={locked} onClick={() => goTo(addDays(start, 7))}>
+            ›
+          </button>
+          <button type="button" className="button secondary" disabled={locked} onClick={() => goTo(currentStart)}>
+            Hoje
+          </button>
         </div>
-      )}
+        <p>
+          <strong>{formatHours(total)} livres nesta semana</strong>
+        </p>
+        <p className="muted">{PAINT_HINT} Em cinza: aulas e compromissos.</p>
+        {!early && (
+          <button type="button" className="button secondary" onClick={() => setNight(!night)}>
+            {night ? 'Ocultar madrugada' : 'Mostrar madrugada'}
+          </button>
+        )}
+        {past && (
+          <p className="muted">Semanas passadas são só para consulta: elas mostram a rotina atual e os ajustes feitos para elas.</p>
+        )}
+        {!past && !locked && hasAdjustments(data, start) && (
+          <p>
+            Esta semana tem ajustes próprios.{' '}
+            <button type="button" className="button secondary" onClick={() => store.update((d) => resetWeek(d, start))}>
+              Voltar à rotina
+            </button>
+          </p>
+        )}
+        {saved && (
+          <p role="status">{saved === 'week' ? 'Horários salvos para esta semana.' : 'Horários salvos para todas as semanas.'}</p>
+        )}
+        {locked && (
+          <div className="card unsaved-grid">
+            <strong>{changes.length === 1 ? '1 mudança não salva' : `${changes.length} mudanças não salvas`}</strong>
+            {hasPast && <p className="muted">Dias que já passaram só mudam ao salvar para todas as semanas.</p>}
+            <div className="actions">
+              <button type="button" className="button" disabled={onlyPast} onClick={() => save('week')}>
+                Salvar só nesta semana
+              </button>
+              <button type="button" className="button" onClick={() => save('all')}>
+                Salvar para todas as semanas
+              </button>
+              <button type="button" className="button secondary" onClick={() => setPending(new Map())}>
+                Descartar
+              </button>
+            </div>
+          </div>
+        )}
+      </aside>
       <SlotGrid
         columns={columns}
-        showEarly={columns.some((c) => c.free.some((w) => w.start < EARLY_START))}
+        showEarly={early}
+        night={night}
         readOnly={past}
         onPaint={paint}
       />
-    </>
+    </div>
   );
 }
