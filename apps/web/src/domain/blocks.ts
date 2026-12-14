@@ -1,6 +1,7 @@
 import { commitmentsOn, relocateBlocks, type Block } from '@studiplan/planner';
 import type { AppData, StoredBlock } from '../data/schema';
 import { todayOf } from './clock';
+import { addDays } from './dates';
 import { buildPlanInput, replan } from './planning';
 
 const minuteOf = (now: Date) => now.getHours() * 60 + now.getMinutes();
@@ -112,6 +113,19 @@ export function couldNotDo(data: AppData, blockId: string, now: Date, newId: () 
   return { kind: 'moved', data: settled, to: settled.blocks.find((b) => b.id === blockId)! };
 }
 
+/** O horário escolhido a mão precisa ser futuro, caber no dia e não bater com compromisso nem com outro estudo. */
+function slotError(data: AppData, ignoreBlock: string | null, date: string, start: number, end: number, now: Date): string | null {
+  const today = todayOf(now);
+  if (date < today || (date === today && start < minuteOf(now))) return 'Escolha um horário que ainda não passou.';
+  if (end > 1440) return 'O bloco precisa terminar no mesmo dia.';
+  const overlaps = (s: number, e: number) => s < end && start < e;
+  const fixed = commitmentsOn(date, data.commitments).find((c) => overlaps(c.start, c.end));
+  if (fixed) return `Esse horário bate com ${fixed.title}.`;
+  const other = data.blocks.find((b) => b.id !== ignoreBlock && b.date === date && overlaps(b.start, b.end));
+  if (other) return `Esse horário bate com ${data.tasks.find((t) => t.id === other.taskId)?.title ?? 'outro bloco'}.`;
+  return null;
+}
+
 export function placeManually(
   data: AppData,
   blockId: string,
@@ -122,14 +136,8 @@ export function placeManually(
   const block = data.blocks.find((b) => b.id === blockId);
   if (!block) return { error: 'Este bloco não existe mais.' };
   const end = start + block.end - block.start;
-  const today = todayOf(now);
-  if (date < today || (date === today && start < minuteOf(now))) return { error: 'Escolha um horário que ainda não passou.' };
-  if (end > 1440) return { error: 'O bloco precisa terminar no mesmo dia.' };
-  const overlaps = (s: number, e: number) => s < end && start < e;
-  const fixed = commitmentsOn(date, data.commitments).find((c) => overlaps(c.start, c.end));
-  if (fixed) return { error: `Esse horário bate com ${fixed.title}.` };
-  const other = data.blocks.find((b) => b.id !== blockId && b.date === date && overlaps(b.start, b.end));
-  if (other) return { error: `Esse horário bate com ${data.tasks.find((t) => t.id === other.taskId)?.title ?? 'outro bloco'}.` };
+  const error = slotError(data, blockId, date, start, end, now);
+  if (error) return { error };
   const { noMargin: _old, ...rest } = block;
   return {
     data: replaceBlock(data, {
@@ -142,4 +150,30 @@ export function placeManually(
       locked: true,
     }),
   };
+}
+
+/** Ponto de partida do formulário: o próximo horário cheio, com `minutes` (até 1 h; sem nada a estudar, 30 min). */
+export function suggestSlot(minutes: number, now: Date): { date: string; start: number; end: number } {
+  const length = minutes > 0 ? Math.min(minutes, 60) : 30;
+  const start = Math.floor(minuteOf(now) / 60) * 60 + 60;
+  if (start + length > 1440) return { date: addDays(todayOf(now), 1), start: 480, end: 480 + length };
+  return { date: todayOf(now), start, end: start + length };
+}
+
+/** Estudo que a pessoa marca para uma atividade: entra fixado, e o plano se ajusta em volta dele. */
+export function addStudyBlock(
+  data: AppData,
+  taskId: string,
+  date: string,
+  start: number,
+  end: number,
+  now: Date,
+  newId: () => string,
+): { data: AppData } | { error: string } {
+  if (!data.tasks.some((t) => t.id === taskId && t.status === 'open')) return { error: 'Esta atividade não está aberta.' };
+  if (end <= start) return { error: 'O fim precisa ser depois do começo.' };
+  const error = slotError(data, null, date, start, end, now);
+  if (error) return { error };
+  const block: StoredBlock = { id: newId(), taskId, date, start, end, explanation: 'Horário escolhido por você.', status: 'planned', locked: true };
+  return { data: { ...data, blocks: [...data.blocks, block] } };
 }
